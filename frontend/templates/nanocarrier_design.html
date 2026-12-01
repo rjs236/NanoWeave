@@ -162,7 +162,7 @@
           Next: Drug Selection <i class="bi bi-arrow-right"></i>
         </a>
       </div>
-      <div class="p-3" id="candidateList">Loading project candidates...</div>
+      <div class="p-3" id="candidateList"></div>
     </div>
   </div>
 </div>
@@ -173,6 +173,7 @@
 {% if active_project %}
 <script>
 const PROJECT_ID = {{ active_project.id }};
+document.getElementById("candidateList").innerHTML = NanoWeave.skeletonCards(2);
 
 function fillDnaPreset(name, seq) {
   document.getElementById("dnaName").value = name;
@@ -222,7 +223,7 @@ async function loadCandidates() {
         .join("");
       detailsHtml = `<div class="row g-1 mt-2">${rows}</div>`;
     }
-    return `<div class="border rounded-3 p-3 mb-3">
+    return `<div class="border rounded-3 p-3 mb-3 nw-card-hover bg-white">
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <strong>${NanoWeave.escapeHtml(nc.name)}</strong>
@@ -243,80 +244,92 @@ async function deleteCarrier(id) {
 
 document.getElementById("dnaDesignForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const fd = new FormData(e.target);
-  fd.set("category", "dna_nanostructure");
-  fd.set("double_stranded", document.getElementById("dnaDS").checked ? "true" : "false");
-  fd.set("generate_3d", document.getElementById("dna3D").checked ? "true" : "false");
-  try {
-    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, { method: "POST", body: fd });
-    NanoWeave.notify("designAlert", "DNA nanocarrier analyzed and saved.", "success");
-    loadCandidates();
-  } catch (err) {
-    NanoWeave.notify("designAlert", err.message, "danger");
-  }
+  const btn = e.target.querySelector('button[type="submit"]');
+  await NanoWeave.withButtonLoading(btn, "Analyzing...", async () => {
+    const fd = new FormData(e.target);
+    fd.set("category", "dna_nanostructure");
+    fd.set("double_stranded", document.getElementById("dnaDS").checked ? "true" : "false");
+    fd.set("generate_3d", document.getElementById("dna3D").checked ? "true" : "false");
+    try {
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, { method: "POST", body: fd });
+      NanoWeave.notify("designAlert", "DNA nanocarrier analyzed and saved.", "success");
+      loadCandidates();
+    } catch (err) {
+      NanoWeave.notify("designAlert", err.message, "danger");
+    }
+  });
 });
 
 document.getElementById("liposomeDesignForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try {
-    const lipids = JSON.parse(document.getElementById("lipoJson").value);
-    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
-      method: "POST",
-      body: {
-        category: "liposome",
-        name: document.getElementById("lipoName").value,
-        target_diameter_nm: Number(document.getElementById("lipoDiam").value),
-        buffer_ph: Number(document.getElementById("lipoPh").value),
-        lipids,
-      },
-    });
-    NanoWeave.notify("designAlert", "Liposome formulation validated and saved.", "success");
-    loadCandidates();
-  } catch (err) {
-    NanoWeave.notify("designAlert", err.message, "danger");
-  }
+  const btn = e.target.querySelector('button[type="submit"]');
+  await NanoWeave.withButtonLoading(btn, "Validating...", async () => {
+    try {
+      const lipids = JSON.parse(document.getElementById("lipoJson").value);
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
+        method: "POST",
+        body: {
+          category: "liposome",
+          name: document.getElementById("lipoName").value,
+          target_diameter_nm: Number(document.getElementById("lipoDiam").value),
+          buffer_ph: Number(document.getElementById("lipoPh").value),
+          lipids,
+        },
+      });
+      NanoWeave.notify("designAlert", "Liposome formulation validated and saved.", "success");
+      loadCandidates();
+    } catch (err) {
+      NanoWeave.notify("designAlert", err.message, "danger");
+    }
+  });
 });
 
 document.getElementById("polymerDesignForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try {
-    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
-      method: "POST",
-      body: {
-        category: "polymeric_nanoparticle",
-        name: document.getElementById("polyName").value,
-        polymer_type: document.getElementById("polyType").value,
-        molecular_weight_kda: Number(document.getElementById("polyMw").value),
-        drug_polymer_ratio: Number(document.getElementById("polyRatio").value),
-        formulation_method: document.getElementById("polyMethod").value,
-        solvent: document.getElementById("polySolvent").value,
-      },
-    });
-    NanoWeave.notify("designAlert", "Polymeric nanoparticle validated and saved.", "success");
-    loadCandidates();
-  } catch (err) {
-    NanoWeave.notify("designAlert", err.message, "danger");
-  }
+  const btn = e.target.querySelector('button[type="submit"]');
+  await NanoWeave.withButtonLoading(btn, "Validating...", async () => {
+    try {
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
+        method: "POST",
+        body: {
+          category: "polymeric_nanoparticle",
+          name: document.getElementById("polyName").value,
+          polymer_type: document.getElementById("polyType").value,
+          molecular_weight_kda: Number(document.getElementById("polyMw").value),
+          drug_polymer_ratio: Number(document.getElementById("polyRatio").value),
+          formulation_method: document.getElementById("polyMethod").value,
+          solvent: document.getElementById("polySolvent").value,
+        },
+      });
+      NanoWeave.notify("designAlert", "Polymeric nanoparticle validated and saved.", "success");
+      loadCandidates();
+    } catch (err) {
+      NanoWeave.notify("designAlert", err.message, "danger");
+    }
+  });
 });
 
 document.getElementById("metalDesignForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try {
-    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
-      method: "POST",
-      body: {
-        category: "metallic_nanoparticle",
-        name: document.getElementById("metalName").value,
-        core_material: document.getElementById("metalCore").value,
-        diameter_nm: Number(document.getElementById("metalDiam").value),
-        surface_coating: document.getElementById("metalCoat").value,
-      },
-    });
-    NanoWeave.notify("designAlert", "Metallic nanoparticle saved.", "success");
-    loadCandidates();
-  } catch (err) {
-    NanoWeave.notify("designAlert", err.message, "danger");
-  }
+  const btn = e.target.querySelector('button[type="submit"]');
+  await NanoWeave.withButtonLoading(btn, "Saving...", async () => {
+    try {
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
+        method: "POST",
+        body: {
+          category: "metallic_nanoparticle",
+          name: document.getElementById("metalName").value,
+          core_material: document.getElementById("metalCore").value,
+          diameter_nm: Number(document.getElementById("metalDiam").value),
+          surface_coating: document.getElementById("metalCoat").value,
+        },
+      });
+      NanoWeave.notify("designAlert", "Metallic nanoparticle saved.", "success");
+      loadCandidates();
+    } catch (err) {
+      NanoWeave.notify("designAlert", err.message, "danger");
+    }
+  });
 });
 
 switchDesignForm();

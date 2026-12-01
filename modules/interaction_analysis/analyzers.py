@@ -19,6 +19,7 @@ def run_dna_drug_interaction_analysis(
     dna_pdb_path: Path | None,
     drug_pdbqt_path: Path | None,
     run_openmm_minimization: bool = True,
+    vina_exhaustiveness: int = 4,
 ) -> list[dict[str, Any]]:
     """Execute validated DNA-small-molecule computational methods and report adapter status honestly."""
     results: list[dict[str, Any]] = []
@@ -140,13 +141,47 @@ def run_dna_drug_interaction_analysis(
             / f"project_{project_id}"
             / f"vina_dna_{nanocarrier_id}_docked.pdbqt"
         )
+        exhaustiveness = max(1, min(16, int(vina_exhaustiveness)))
         vina_res = docking_adapter.run_vina_docking(
             receptor_pdbqt_path=Path(rec_prep["pdbqt_path"]),
             ligand_pdbqt_path=drug_pdbqt_path,
             output_pdbqt_path=docked_out,
             center=(center[0], center[1], center[2]),
             box_size=(26.0, 26.0, 32.0),
+            exhaustiveness=exhaustiveness,
         )
+        out_files = {"prepared_receptor_pdbqt": rec_prep["pdbqt_path"]}
+        if vina_res.get("executed") and Path(vina_res["output_pdbqt"]).exists():
+            out_files["docked_poses_pdbqt"] = vina_res["output_pdbqt"]
+            try:
+                from integrations import openbabel_adapter
+
+                docked_pdb_text = openbabel_adapter.convert_format(
+                    Path(vina_res["output_pdbqt"]).read_text(encoding="utf-8"), "pdbqt", "pdb"
+                )
+                docked_pdb_path = docked_out.with_suffix(".pdb")
+                docked_pdb_path.write_text(docked_pdb_text, encoding="utf-8")
+                out_files["docked_poses_pdb"] = str(docked_pdb_path)
+
+                # Build combined DNA receptor + top docked pose PDB for 3Dmol.js complex viewing
+                rec_lines = [
+                    ln for ln in minimized_pdb_path.read_text(encoding="utf-8").splitlines()
+                    if not ln.startswith("END")
+                ]
+                pose_lines = []
+                in_first_model = True
+                for ln in docked_pdb_text.splitlines():
+                    if ln.startswith("ENDMDL"):
+                        in_first_model = False
+                        break
+                    if in_first_model and ln.startswith(("ATOM", "HETATM")):
+                        pose_lines.append("HETATM" + ln[6:])
+                complex_path = docked_out.with_name(docked_out.stem + "_complex.pdb")
+                complex_path.write_text("\n".join(rec_lines + ["TER"] + pose_lines + ["END"]) + "\n", encoding="utf-8")
+                out_files["docked_complex_pdb"] = str(complex_path)
+            except Exception:
+                pass
+
         results.append(
             {
                 "method_name": "DNA-Drug Molecular Docking",
@@ -161,11 +196,7 @@ def run_dna_drug_interaction_analysis(
                     "prepared_receptor_pdbqt": rec_prep["pdbqt_path"],
                     "prepared_ligand_pdbqt": str(drug_pdbqt_path),
                 },
-                "output_files": (
-                    {"docked_poses_pdbqt": vina_res["output_pdbqt"]}
-                    if vina_res.get("executed")
-                    else {"prepared_receptor_pdbqt": rec_prep["pdbqt_path"]}
-                ),
+                "output_files": out_files,
                 "limitations_text": (
                     "AutoDock Vina uses rigid DNA receptor coordinates and empirical scoring; "
                     "intercalation cavity opening requires induced-fit / MD relaxation and does not prove loading efficiency."

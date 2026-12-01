@@ -1,14 +1,18 @@
-/* NanoWeave Scientific Research UI Theme */
+/* NanoWeave Scientific SaaS Design System */
 :root {
   --nw-navy: #0a2540;
   --nw-navy-soft: #13385c;
-  --nw-teal: #008080;
-  --nw-cyan: #0ea5e9;
-  --nw-bg: #f8fafc;
+  --nw-blue: #1d4ed8;
+  --nw-teal: #0d9488;
+  --nw-cyan: #06b6d4;
+  --nw-violet: #6366f1;
+  --nw-bg: #f4f7fb;
   --nw-surface: #ffffff;
   --nw-border: #e2e8f0;
-  --nw-text: #1e293b;
+  --nw-text: #0f172a;
   --nw-muted: #64748b;
+  --nw-shadow: 0 2px 10px rgba(10, 37, 64, 0.045);
+  --nw-shadow-hover: 0 10px 24px rgba(10, 37, 64, 0.08);
 }
 
 body {
@@ -16,10 +20,82 @@ body {
   color: var(--nw-text);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Initial Branded Splash Screen */
+.nw-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at 25% 20%, #0f3460 0%, #0a2540 60%, #061627 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.nw-splash.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.nw-orbit-ring {
+  width: 68px;
+  height: 68px;
+  position: relative;
+}
+
+.nw-orbit-ring svg {
+  width: 100%;
+  height: 100%;
+  animation: nw-spin 3.6s linear infinite;
+}
+
+.nw-splash-bar {
+  width: 180px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.nw-splash-bar::after {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--nw-cyan), #a5b4fc);
+  border-radius: 999px;
+  animation: nw-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes nw-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes nw-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+/* Page & Card Animations */
+.nw-fade-in {
+  animation: nw-fade-up 0.28s ease-out both;
+}
+
+@keyframes nw-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Sidebar */
 .nw-sidebar {
-  width: 256px;
+  width: 260px;
   min-height: 100vh;
   background: linear-gradient(180deg, var(--nw-navy) 0%, #071b30 100%);
   color: #e2e8f0;
@@ -28,7 +104,8 @@ body {
   left: 0;
   z-index: 1030;
   overflow-y: auto;
-  transition: transform 0.2s ease;
+  transition: transform 0.22s ease;
+  box-shadow: 2px 0 18px rgba(7, 27, 48, 0.12);
 }
 
 .nw-brand {
@@ -44,30 +121,31 @@ body {
 }
 
 .nw-brand-sub {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: #7dd3fc;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .nw-nav-section {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #94a3b8;
-  padding: 0.9rem 1.25rem 0.35rem;
+  padding: 0.95rem 1.25rem 0.35rem;
 }
 
 .nw-nav-link {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 1.25rem;
+  gap: 0.7rem;
+  padding: 0.56rem 1.25rem;
   color: #cbd5e1;
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   border-left: 3px solid transparent;
-  transition: all 0.15s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .nw-nav-link:hover {
@@ -76,23 +154,24 @@ body {
 }
 
 .nw-nav-link.active {
-  background: rgba(14, 165, 233, 0.16);
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.18), rgba(99, 102, 241, 0.08));
   color: #ffffff;
   border-left-color: var(--nw-cyan);
   font-weight: 600;
 }
 
 .nw-main {
-  margin-left: 256px;
+  margin-left: 260px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
 .nw-topbar {
-  background: var(--nw-surface);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--nw-border);
-  padding: 0.75rem 1.5rem;
+  padding: 0.8rem 1.5rem;
   position: sticky;
   top: 0;
   z-index: 1020;
@@ -103,11 +182,19 @@ body {
   flex: 1;
 }
 
+/* Cards */
 .nw-card {
   background: var(--nw-surface);
   border: 1px solid var(--nw-border);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(10, 37, 64, 0.04);
+  border-radius: 14px;
+  box-shadow: var(--nw-shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.nw-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--nw-shadow-hover);
+  border-color: #cbd5e1;
 }
 
 .nw-card-header {
@@ -120,36 +207,67 @@ body {
   justify-content: space-between;
 }
 
+.nw-welcome-banner {
+  background: linear-gradient(135deg, #0a2540 0%, #103766 55%, #0d7480 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 8px 24px rgba(10, 37, 64, 0.14);
+}
+
+.nw-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
 .nw-kpi-value {
-  font-size: 1.75rem;
+  font-size: 1.7rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--nw-navy);
+}
+
+/* Buttons */
+.btn {
+  border-radius: 9px;
+  font-weight: 500;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .btn-nw-primary {
   background-color: var(--nw-navy);
   border-color: var(--nw-navy);
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-nw-primary:hover {
   background-color: var(--nw-navy-soft);
   border-color: var(--nw-navy-soft);
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-nw-teal {
   background-color: var(--nw-teal);
   border-color: var(--nw-teal);
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-nw-teal:hover {
-  background-color: #006666;
-  border-color: #006666;
-  color: #fff;
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
 }
 
+/* Badges */
 .badge-calculated {
   background-color: #dcfce7;
   color: #166534;
@@ -174,12 +292,72 @@ body {
   border: 1px solid #fecaca;
 }
 
+.bg-violet-subtle {
+  background-color: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+/* Skeleton Loaders */
+.nw-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: nw-shimmer 1.3s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@keyframes nw-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Workflow Stage Stepper */
+.nw-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.nw-step-pill {
+  border: 1px solid var(--nw-border);
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.74rem;
+  color: var(--nw-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s ease;
+}
+
+.nw-step-pill.active {
+  background: #ecfeff;
+  border-color: var(--nw-cyan);
+  color: var(--nw-navy);
+  font-weight: 600;
+}
+
+.nw-step-pill.done {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.nw-step-pill.failed {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+/* Molecular Viewer & Sequence */
 .mol-viewer-box {
   width: 100%;
   height: 430px;
   position: relative;
   border: 1px solid var(--nw-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: #ffffff;
   overflow: hidden;
 }
@@ -189,8 +367,9 @@ body {
   font-size: 0.86rem;
   word-break: break-all;
   background: #f1f5f9;
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   border-radius: 8px;
+  border: 1px solid #e2e8f0;
 }
 
 .nw-svg-preview svg {
@@ -199,13 +378,8 @@ body {
 }
 
 @media (max-width: 991.98px) {
-  .nw-sidebar {
-    transform: translateX(-100%);
-  }
-  .nw-sidebar.show {
-    transform: translateX(0);
-  }
-  .nw-main {
-    margin-left: 0;
-  }
+  .nw-sidebar { transform: translateX(-100%); }
+  .nw-sidebar.show { transform: translateX(0); }
+  .nw-main { margin-left: 0; }
+  .nw-stepper { grid-template-columns: 1fr; }
 }

@@ -25,7 +25,7 @@
 
 <div class="nw-card">
   <div class="nw-card-header">Generated Reports for Project #{{ active_project.id }}</div>
-  <div class="p-3" id="reportList">Loading reports...</div>
+  <div class="p-3" id="reportList"></div>
 </div>
 {% endif %}
 {% endblock %}
@@ -34,6 +34,7 @@
 {% if active_project %}
 <script>
 const PROJECT_ID = {{ active_project.id }};
+document.getElementById("reportList").innerHTML = NanoWeave.skeletonRows(3);
 
 async function loadReports() {
   const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
@@ -56,19 +57,15 @@ async function loadReports() {
 }
 
 async function generateReport(fmt, btn) {
-  const orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.textContent = "Generating...";
-  try {
-    const res = await NanoWeave.api(`/api/projects/${PROJECT_ID}/reports/${fmt}`, { method: "POST" });
-    NanoWeave.notify("repAlert", `Generated ${fmt.toUpperCase()} report successfully.`, "success");
-    loadReports();
-  } catch (err) {
-    NanoWeave.notify("repAlert", err.message, "danger");
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = orig;
-  }
+  await NanoWeave.withButtonLoading(btn, `Generating ${fmt.toUpperCase()}...`, async () => {
+    try {
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/reports/${fmt}`, { method: "POST" });
+      NanoWeave.notify("repAlert", `Generated ${fmt.toUpperCase()} report successfully.`, "success");
+      loadReports();
+    } catch (err) {
+      NanoWeave.notify("repAlert", err.message, "danger");
+    }
+  });
 }
 
 loadReports();

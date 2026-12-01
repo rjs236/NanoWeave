@@ -25,7 +25,7 @@
           <label class="form-label small fw-semibold">Role</label>
           <input type="text" class="form-control form-control-sm" id="profRole" value="{{ user.role }}">
         </div>
-        <button type="submit" class="btn btn-nw-primary btn-sm">Save Profile</button>
+        <button type="submit" id="profSaveBtn" class="btn btn-nw-primary btn-sm">Save Profile</button>
       </form>
     </div>
   </div>
@@ -82,20 +82,23 @@
 <script>
 document.getElementById("profileForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try {
-    await NanoWeave.api("/api/settings/profile", {
-      method: "POST",
-      body: {
-        full_name: document.getElementById("profName").value,
-        email: document.getElementById("profEmail").value,
-        institution: document.getElementById("profInst").value,
-        role: document.getElementById("profRole").value,
-      },
-    });
-    NanoWeave.notify("setAlert", "Researcher profile updated.", "success");
-  } catch (err) {
-    NanoWeave.notify("setAlert", err.message, "danger");
-  }
+  const btn = document.getElementById("profSaveBtn");
+  await NanoWeave.withButtonLoading(btn, "Saving...", async () => {
+    try {
+      await NanoWeave.api("/api/settings/profile", {
+        method: "POST",
+        body: {
+          full_name: document.getElementById("profName").value,
+          email: document.getElementById("profEmail").value,
+          institution: document.getElementById("profInst").value,
+          role: document.getElementById("profRole").value,
+        },
+      });
+      NanoWeave.notify("setAlert", "Researcher profile updated.", "success");
+    } catch (err) {
+      NanoWeave.notify("setAlert", err.message, "danger");
+    }
+  });
 });
 </script>
 {% endblock %}

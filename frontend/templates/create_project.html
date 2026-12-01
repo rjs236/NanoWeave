@@ -37,8 +37,8 @@
           <textarea class="form-control" id="projDesc" rows="3" placeholder="Experimental conditions, buffer salt targets, or literature hypothesis..."></textarea>
         </div>
 
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-nw-primary px-4">Create Project &amp; Proceed to Design</button>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" id="createProjBtn" class="btn btn-nw-primary px-4">Create Project &amp; Proceed to Design</button>
           <button type="button" class="btn btn-outline-secondary" onclick="fillDemoProject()">Fill Doxorubicin DNA Example</button>
         </div>
       </form>
@@ -58,20 +58,23 @@ function fillDemoProject() {
 
 document.getElementById("createProjectForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try {
-    const res = await NanoWeave.api("/api/projects", {
-      method: "POST",
-      body: {
-        name: document.getElementById("projName").value,
-        nanocarrier_category: document.getElementById("projCategory").value,
-        objective: document.getElementById("projObjective").value,
-        description: document.getElementById("projDesc").value,
-      },
-    });
-    window.location.href = `/nanocarrier-design?project_id=${res.project.id}`;
-  } catch (err) {
-    NanoWeave.notify("projAlert", err.message, "danger");
-  }
+  const btn = document.getElementById("createProjBtn");
+  await NanoWeave.withButtonLoading(btn, "Creating Project...", async () => {
+    try {
+      const res = await NanoWeave.api("/api/projects", {
+        method: "POST",
+        body: {
+          name: document.getElementById("projName").value,
+          nanocarrier_category: document.getElementById("projCategory").value,
+          objective: document.getElementById("projObjective").value,
+          description: document.getElementById("projDesc").value,
+        },
+      });
+      window.location.href = `/nanocarrier-design?project_id=${res.project.id}`;
+    } catch (err) {
+      NanoWeave.notify("projAlert", err.message, "danger");
+    }
+  });
 });
 </script>
 {% endblock %}

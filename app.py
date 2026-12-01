@@ -95,13 +95,19 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         total_projects = len(projects)
         completed_jobs = AnalysisJob.query.filter_by(status="Completed").count()
         running_jobs = AnalysisJob.query.filter(AnalysisJob.status.in_(["Pending", "Running"])).count()
+        saved_reports = GeneratedReport.query.count()
+        recent_jobs = AnalysisJob.query.order_by(AnalysisJob.created_at.desc()).limit(5).all()
+        recent_reports = GeneratedReport.query.order_by(GeneratedReport.created_at.desc()).limit(5).all()
         return render_template(
             "dashboard.html",
             active_page="dashboard",
             total_projects=total_projects,
             completed_jobs=completed_jobs,
             running_jobs=running_jobs,
+            saved_reports=saved_reports,
             recent_projects=projects[:6],
+            recent_jobs=recent_jobs,
+            recent_reports=recent_reports,
             specs=registry.list_specs(),
             active_project=_resolve_active_project(),
         )

@@ -10,7 +10,7 @@
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="nw-card p-4 mb-3">
-      <h6 class="fw-bold mb-2"><i class="bi bi-cloud-download me-1"></i> Search PubChem PUG REST API</h6>
+      <h6 class="fw-bold mb-2"><i class="bi bi-cloud-download me-1 text-primary"></i> Search PubChem PUG REST API</h6>
       <p class="small text-secondary mb-3">Search by compound name or PubChem CID. Doxorubicin (CID 31703) is provided as a starting example.</p>
       <form id="pubchemForm" class="mb-2">
         <div class="input-group input-group-sm mb-2">
@@ -27,7 +27,7 @@
     </div>
 
     <div class="nw-card p-4">
-      <h6 class="fw-bold mb-2"><i class="bi bi-upload me-1"></i> Upload Structure or Enter SMILES</h6>
+      <h6 class="fw-bold mb-2"><i class="bi bi-upload me-1 text-teal"></i> Upload Structure or Enter SMILES</h6>
       <form id="uploadDrugForm" enctype="multipart/form-data">
         <div class="mb-2">
           <label class="form-label small fw-semibold">Drug Name *</label>
@@ -41,7 +41,7 @@
           <label class="form-label small">Or Upload File (.sdf, .mol, .mol2, .pdb, .smi)</label>
           <input type="file" class="form-control form-control-sm" name="drug_file" accept=".sdf,.mol,.mol2,.pdb,.smi">
         </div>
-        <button type="submit" class="btn btn-nw-teal btn-sm">Validate &amp; Add Drug</button>
+        <button type="submit" id="uploadDrugBtn" class="btn btn-nw-teal btn-sm">Validate &amp; Add Drug</button>
       </form>
     </div>
   </div>
@@ -54,7 +54,7 @@
           Next: Molecular Prep <i class="bi bi-arrow-right"></i>
         </a>
       </div>
-      <div class="p-3" id="drugList">Loading project drugs...</div>
+      <div class="p-3" id="drugList"></div>
     </div>
   </div>
 </div>
@@ -65,6 +65,7 @@
 {% if active_project %}
 <script>
 const PROJECT_ID = {{ active_project.id }};
+document.getElementById("drugList").innerHTML = NanoWeave.skeletonCards(2);
 
 function quickPubChem(name) {
   document.getElementById("pubchemQuery").value = name;
@@ -81,7 +82,7 @@ async function loadDrugs() {
   el.innerHTML = data.drugs.map(d => {
     const rd = (d.properties && d.properties.rdkit) || {};
     const ph = (d.properties && d.properties.pharmacophores) || {};
-    return `<div class="border rounded-3 p-3 mb-3">
+    return `<div class="border rounded-3 p-3 mb-3 nw-card-hover bg-white">
       <div class="row g-3 align-items-center">
         <div class="col-md-4 text-center nw-svg-preview border-end">
           <img src="/api/drugs/${d.id}/svg" alt="${NanoWeave.escapeHtml(d.name)}" class="img-fluid">
@@ -115,33 +116,33 @@ async function loadDrugs() {
 document.getElementById("pubchemForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("pubchemBtn");
-  btn.disabled = true;
-  btn.textContent = "Querying...";
-  try {
-    await NanoWeave.api(`/api/projects/${PROJECT_ID}/drugs/pubchem`, {
-      method: "POST",
-      body: { query: document.getElementById("pubchemQuery").value },
-    });
-    NanoWeave.notify("drugAlert", "Compound retrieved from PubChem and validated with RDKit.", "success");
-    loadDrugs();
-  } catch (err) {
-    NanoWeave.notify("drugAlert", err.message, "danger");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Fetch";
-  }
+  await NanoWeave.withButtonLoading(btn, "Querying...", async () => {
+    try {
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/drugs/pubchem`, {
+        method: "POST",
+        body: { query: document.getElementById("pubchemQuery").value },
+      });
+      NanoWeave.notify("drugAlert", "Compound retrieved from PubChem and validated with RDKit.", "success");
+      loadDrugs();
+    } catch (err) {
+      NanoWeave.notify("drugAlert", err.message, "danger");
+    }
+  });
 });
 
 document.getElementById("uploadDrugForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const fd = new FormData(e.target);
-  try {
-    await NanoWeave.api(`/api/projects/${PROJECT_ID}/drugs/upload`, { method: "POST", body: fd });
-    NanoWeave.notify("drugAlert", "Custom drug structure validated and added.", "success");
-    loadDrugs();
-  } catch (err) {
-    NanoWeave.notify("drugAlert", err.message, "danger");
-  }
+  const btn = document.getElementById("uploadDrugBtn");
+  await NanoWeave.withButtonLoading(btn, "Validating...", async () => {
+    const fd = new FormData(e.target);
+    try {
+      await NanoWeave.api(`/api/projects/${PROJECT_ID}/drugs/upload`, { method: "POST", body: fd });
+      NanoWeave.notify("drugAlert", "Custom drug structure validated and added.", "success");
+      loadDrugs();
+    } catch (err) {
+      NanoWeave.notify("drugAlert", err.message, "danger");
+    }
+  });
 });
 
 loadDrugs();

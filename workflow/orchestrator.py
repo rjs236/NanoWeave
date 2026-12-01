@@ -87,15 +87,20 @@ def _execute_job(job_id: int) -> None:
     job.status = "Running"
     job.started_at = datetime.now(timezone.utc)
     job.progress_pct = 15
-    job.current_step = "Preparing molecular structures"
-    job.execution_log += f"\n[{_ts()}] Starting automated workflow '{job.workflow_type}'."
+    job.current_step = "Validating input structures"
+    job.execution_log += f"\n[{_ts()}] Validating inputs for '{job.workflow_type}'."
     db.session.commit()
 
     nc = db.session.get(Nanocarrier, job.nanocarrier_id)
     drug = db.session.get(Drug, job.drug_id)
     project = db.session.get(Project, job.project_id)
+    if not nc or not drug or not project:
+        return
 
     # Ensure drug is prepared (3D conformer + pH 7.4 + PDBQT)
+    job.progress_pct = 30
+    job.current_step = "Preparing molecular structures"
+    db.session.commit()
     drug_prep_meta = (drug.properties_json or {}).get("preparation_metadata", {})
     drug_pdbqt = MolecularStructure.query.filter_by(
         project_id=project.id, entity_type="drug", entity_id=drug.id, file_format="pdbqt"
@@ -141,13 +146,27 @@ def _execute_job(job_id: int) -> None:
             project_id=project.id, entity_type="drug", entity_id=drug.id, file_format="pdbqt"
         ).first()
 
-    job.progress_pct = 50
-    job.current_step = "Executing carrier-specific interaction analysis"
-    job.execution_log += f"\n[{_ts()}] Dispatching to registered handler for '{nc.category}'."
+    job.progress_pct = 45
+    job.current_step = "Selecting compatible analysis methods"
+    job.execution_log += f"\n[{_ts()}] Selecting compatible methods for '{nc.category}'."
+    db.session.commit()
+
+    job.progress_pct = 60
+    job.current_step = "Running computational analysis"
+    job.execution_log += f"\n[{_ts()}] Executing registered pipeline for '{nc.category}'."
     db.session.commit()
 
     handler = registry.get_handler(nc.category)
     raw_results = handler(job, nc, drug, drug_prep_meta, drug_pdbqt)
+
+    # Guard in case the parent project was deleted mid-run
+    db.session.expire_all()
+    if not db.session.get(Project, project.id) or not db.session.get(AnalysisJob, job.id):
+        return
+
+    job.progress_pct = 80
+    job.current_step = "Processing results"
+    db.session.commit()
 
     # Clear prior results for same (nanocarrier, drug) before storing latest run
     AnalysisResult.query.filter_by(project_id=project.id, nanocarrier_id=nc.id, drug_id=drug.id).delete()
@@ -168,22 +187,29 @@ def _execute_job(job_id: int) -> None:
                 limitations_text=r["limitations_text"],
             )
         )
-        # Register any newly created PDB structures (e.g. OpenMM minimized DNA)
-        min_pdb = (r.get("output_files") or {}).get("minimized_dna_pdb")
-        if min_pdb and Path(min_pdb).exists():
-            db.session.add(
-                MolecularStructure(
-                    project_id=project.id,
-                    entity_type="nanocarrier",
-                    entity_id=nc.id,
-                    label=f"{nc.name} (OpenMM Minimized PDB)",
-                    file_format="pdb",
-                    file_path=min_pdb,
-                    is_prepared=True,
-                    preparation_tool=f"OpenMM {r['tool_version']}",
-                    checksum_sha256=sha256_text(Path(min_pdb).read_text(encoding="utf-8")),
-                )
-            )
+        # Register newly created PDB structures (OpenMM minimized DNA & Vina docked complex) without duplicating paths
+        out_files = r.get("output_files") or {}
+        for key, etype, label_suffix in (
+            ("minimized_dna_pdb", "nanocarrier", f"{nc.name} (OpenMM Minimized PDB)"),
+            ("docked_complex_pdb", "docked_pose", f"{nc.name} + {drug.name} (Docked Complex PDB)"),
+        ):
+            fpath = out_files.get(key)
+            if fpath and Path(fpath).exists():
+                existing = MolecularStructure.query.filter_by(project_id=project.id, file_path=fpath).first()
+                if not existing:
+                    db.session.add(
+                        MolecularStructure(
+                            project_id=project.id,
+                            entity_type=etype,
+                            entity_id=nc.id,
+                            label=label_suffix,
+                            file_format="pdb",
+                            file_path=fpath,
+                            is_prepared=True,
+                            preparation_tool=f"{r['tool_name']} {r['tool_version']}",
+                            checksum_sha256=sha256_text(Path(fpath).read_text(encoding="utf-8")),
+                        )
+                    )
     db.session.commit()
 
     # Refresh project-wide evaluations
@@ -226,6 +252,7 @@ def execute_dna_pipeline(
         dna_pdb_path=Path(dna_pdb.file_path) if dna_pdb else None,
         drug_pdbqt_path=Path(drug_pdbqt.file_path) if drug_pdbqt else None,
         run_openmm_minimization=bool((job.parameters_json or {}).get("run_openmm", True)),
+        vina_exhaustiveness=int((job.parameters_json or {}).get("vina_exhaustiveness", 4)),
     )
 
 
