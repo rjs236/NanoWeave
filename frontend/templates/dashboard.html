@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Research Dashboard{% endblock %}
+{% block page_heading %}Research Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="nw-card p-3">
+      <div class="small text-muted">Total Projects</div>
+      <div class="nw-kpi-value">{{ total_projects }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="nw-card p-3">
+      <div class="small text-muted">Completed Analyses</div>
+      <div class="nw-kpi-value text-success">{{ completed_jobs }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="nw-card p-3">
+      <div class="small text-muted">Running / Pending Jobs</div>
+      <div class="nw-kpi-value text-info">{{ running_jobs }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="nw-card p-3">
+      <div class="small text-muted">Supported Carrier Classes</div>
+      <div class="nw-kpi-value">{{ specs | length }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="nw-card h-100">
+      <div class="nw-card-header">
+        <span>Recent Projects</span>
+        <a href="{{ url_for('page_create_project') }}" class="btn btn-nw-primary btn-sm">Create Project</a>
+      </div>
+      <div class="p-3">
+        {% if recent_projects %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Project</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in recent_projects %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ p.name }}</div>
+                  <div class="text-muted">{{ p.description[:60] }}</div>
+                </td>
+                <td><span class="badge bg-light text-dark border">{{ p.nanocarrier_category }}</span></td>
+                <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ p.status }}</span></td>
+                <td>
+                  <a href="{{ url_for('page_nanocarrier_design', project_id=p.id) }}" class="btn btn-outline-primary btn-sm">Open</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <p class="mb-2">No research projects created yet.</p>
+          <a href="{{ url_for('page_create_project') }}" class="btn btn-nw-teal btn-sm">Start Your First Project</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="nw-card mb-3">
+      <div class="nw-card-header">Quick-Start Actions</div>
+      <div class="p-3 d-grid gap-2">
+        <a href="{{ url_for('page_create_project') }}" class="btn btn-nw-primary text-start">
+          <i class="bi bi-folder-plus me-2"></i> 1. Create New Nanocarrier Project
+        </a>
+        <a href="{{ url_for('page_nanocarrier_design') }}" class="btn btn-outline-dark text-start">
+          <i class="bi bi-diagram-3 me-2"></i> 2. Design DNA / Liposome / Polymer / Metallic Carrier
+        </a>
+        <a href="{{ url_for('page_drug_selection') }}" class="btn btn-outline-dark text-start">
+          <i class="bi bi-capsule me-2"></i> 3. Search PubChem (e.g. Doxorubicin) or Upload Drug
+        </a>
+        <a href="{{ url_for('page_interaction_analysis') }}" class="btn btn-nw-teal text-start">
+          <i class="bi bi-play-circle me-2"></i> 4. Run Automated Interaction Workflow
+        </a>
+      </div>
+    </div>
+
+    <div class="nw-card">
+      <div class="nw-card-header">Supported Nanocarrier Registry</div>
+      <div class="list-group list-group-flush small">
+        {% for s in specs %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between">
+            <strong>{{ s.display_name }}</strong>
+            <span class="badge bg-secondary-subtle text-dark">{{ s.phase_label }}</span>
+          </div>
+          <div class="text-muted mt-1">{{ s.short_description }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

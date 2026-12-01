@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% block title %}Nanocarrier Design{% endblock %}
+{% block page_heading %}Nanocarrier Design &amp; Structural Modelling{% endblock %}
+
+{% block content %}
+<div id="designAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">
+    No project found. <a href="{{ url_for('page_create_project') }}" class="alert-link">Create a project</a> first.
+  </div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="nw-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Design Carrier Candidate</h6>
+        <select id="carrierCategorySelect" class="form-select form-select-sm w-auto" onchange="switchDesignForm()">
+          <option value="dna_nanostructure" {% if active_project.nanocarrier_category == 'dna_nanostructure' %}selected{% endif %}>DNA Nanostructure</option>
+          <option value="liposome" {% if active_project.nanocarrier_category == 'liposome' %}selected{% endif %}>Liposome</option>
+          <option value="polymeric_nanoparticle" {% if active_project.nanocarrier_category == 'polymeric_nanoparticle' %}selected{% endif %}>Polymeric NP</option>
+          <option value="metallic_nanoparticle" {% if active_project.nanocarrier_category == 'metallic_nanoparticle' %}selected{% endif %}>Metallic NP</option>
+        </select>
+      </div>
+
+      <!-- DNA Form -->
+      <form id="dnaDesignForm" class="carrier-form" enctype="multipart/form-data">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Candidate Name *</label>
+          <input type="text" class="form-control form-control-sm" name="name" id="dnaName" required placeholder="e.g., CpG-16mer Duplex">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">DNA Sequence (5'→3') or FASTA</label>
+          <textarea class="form-control form-control-sm font-monospace" name="sequence" id="dnaSeq" rows="3" placeholder="CGCGAATTCGCGATCG"></textarea>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">[Na+] (mM)</label>
+            <input type="number" step="0.1" class="form-control form-control-sm" name="na_mm" value="50.0">
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Oligo Conc (µM)</label>
+            <input type="number" step="0.01" class="form-control form-control-sm" name="oligo_um" value="0.25">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Or Upload FASTA (.fasta/.fa/.txt)</label>
+          <input type="file" class="form-control form-control-sm" name="fasta_file" accept=".fasta,.fa,.fna,.txt">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Optional 3D Structure (.pdb/.cif/.mmcif)</label>
+          <input type="file" class="form-control form-control-sm" name="structure_file" accept=".pdb,.cif,.mmcif">
+        </div>
+        <div class="form-check form-switch mb-2 small">
+          <input class="form-check-input" type="checkbox" id="dnaDS" name="double_stranded" value="true" checked>
+          <label class="form-check-label" for="dnaDS">Double-stranded duplex (compute dsDNA MW &amp; B-DNA 3D PDB)</label>
+        </div>
+        <div class="form-check form-switch mb-3 small">
+          <input class="form-check-input" type="checkbox" id="dna3D" name="generate_3d" value="true" checked>
+          <label class="form-check-label" for="dna3D">Generate Canonical 3D B-DNA PDB (≤ 60 bp)</label>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-nw-primary btn-sm">Analyze &amp; Save DNA Carrier</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillDnaPreset('CpG-Rich-16mer', 'CGCGAATTCGCGATCG')">Preset: CpG-Rich</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillDnaPreset('AT-Tract-16mer', 'AAATTTTAAAATTTTT')">Preset: AT-Tract</button>
+        </div>
+      </form>
+
+      <!-- Liposome Form -->
+      <form id="liposomeDesignForm" class="carrier-form d-none">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Liposome Formulation Name *</label>
+          <input type="text" class="form-control form-control-sm" id="lipoName" required value="HSPC-Chol-PEG Liposome">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Target Diameter (nm)</label>
+            <input type="number" class="form-control form-control-sm" id="lipoDiam" value="100">
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Buffer pH</label>
+            <input type="number" step="0.1" class="form-control form-control-sm" id="lipoPh" value="7.4">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Lipid Composition JSON (mol% must sum to 100)</label>
+          <textarea class="form-control form-control-sm font-monospace" id="lipoJson" rows="6">[
+  {"name": "HSPC", "mol_percent": 56, "mw": 762.1, "headgroup_charge": 0, "packing_parameter": 0.74},
+  {"name": "Cholesterol", "mol_percent": 38, "mw": 386.65, "headgroup_charge": 0, "packing_parameter": 1.15},
+  {"name": "DSPE-PEG2000", "mol_percent": 6, "mw": 2805.5, "headgroup_charge": -1, "packing_parameter": 0.55}
+]</textarea>
+        </div>
+        <button type="submit" class="btn btn-nw-primary btn-sm">Validate &amp; Save Liposome</button>
+      </form>
+
+      <!-- Polymeric NP Form -->
+      <form id="polymerDesignForm" class="carrier-form d-none">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Polymeric Carrier Name *</label>
+          <input type="text" class="form-control form-control-sm" id="polyName" required value="PLGA 50:50 Core-Shell NP">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Polymer Type</label>
+          <select class="form-select form-select-sm" id="polyType">
+            {% for pname in polymer_library.keys() %}<option value="{{ pname }}">{{ pname }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Polymer MW (kDa)</label>
+            <input type="number" step="0.5" class="form-control form-control-sm" id="polyMw" value="45">
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Drug:Polymer Ratio (w/w)</label>
+            <input type="number" step="0.01" class="form-control form-control-sm" id="polyRatio" value="0.15">
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small">Method</label>
+            <input type="text" class="form-control form-control-sm" id="polyMethod" value="Nanoprecipitation">
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Solvent</label>
+            <input type="text" class="form-control form-control-sm" id="polySolvent" value="Acetone/Water">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-nw-primary btn-sm">Validate &amp; Save Polymeric NP</button>
+      </form>
+
+      <!-- Metallic NP Form -->
+      <form id="metalDesignForm" class="carrier-form d-none">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Metallic NP Name *</label>
+          <input type="text" class="form-control form-control-sm" id="metalName" required value="Citrate-AuNP 20nm">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Core Material</label>
+            <select class="form-select form-select-sm" id="metalCore">
+              {% for code, spec in metallic_library.items() %}<option value="{{ code }}">{{ spec.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Diameter (nm)</label>
+            <input type="number" step="0.5" class="form-control form-control-sm" id="metalDiam" value="20">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Surface Coating / Ligand</label>
+          <input type="text" class="form-control form-control-sm" id="metalCoat" value="Citrate">
+        </div>
+        <button type="submit" class="btn btn-nw-primary btn-sm">Validate &amp; Save Metallic NP</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="nw-card">
+      <div class="nw-card-header">
+        <span>Project Nanocarrier Candidates</span>
+        <a href="{{ url_for('page_drug_selection', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
+          Next: Drug Selection <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="p-3" id="candidateList">Loading project candidates...</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+
+function fillDnaPreset(name, seq) {
+  document.getElementById("dnaName").value = name;
+  document.getElementById("dnaSeq").value = seq;
+}
+
+function switchDesignForm() {
+  const cat = document.getElementById("carrierCategorySelect").value;
+  document.querySelectorAll(".carrier-form").forEach(f => f.classList.add("d-none"));
+  const map = {
+    dna_nanostructure: "dnaDesignForm",
+    liposome: "liposomeDesignForm",
+    polymeric_nanoparticle: "polymerDesignForm",
+    metallic_nanoparticle: "metalDesignForm",
+  };
+  document.getElementById(map[cat]).classList.remove("d-none");
+}
+
+async function loadCandidates() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+  const box = document.getElementById("candidateList");
+  if (!data.nanocarriers.length) {
+    box.innerHTML = `<p class="text-muted small mb-0">No nanocarrier candidates designed yet. Use the form on the left to add one or more candidates.</p>`;
+    return;
+  }
+  box.innerHTML = data.nanocarriers.map(nc => {
+    const p = nc.computed_properties || {};
+    let detailsHtml = "";
+    if (nc.category === "dna_nanostructure" && p.sequence_metrics) {
+      const sm = p.sequence_metrics;
+      const bm = p.binding_motifs || {};
+      detailsHtml = `
+        <div class="dna-seq-mono my-2">5'-${NanoWeave.escapeHtml(sm.sequence)}-3'<br><span class="text-muted">3'-${NanoWeave.escapeHtml(sm.complement)}-5'</span></div>
+        <div class="row g-2 small">
+          <div class="col-6 col-md-3"><strong>Length:</strong> ${sm.length_nt} nt</div>
+          <div class="col-6 col-md-3"><strong>GC%:</strong> ${sm.gc_content_pct}%</div>
+          <div class="col-6 col-md-3"><strong>dsDNA MW:</strong> ${sm.molecular_weight_ds_da} Da</div>
+          <div class="col-6 col-md-3"><strong>Tm (NN):</strong> ${sm.tm_nearest_neighbor_c} °C</div>
+          <div class="col-6 col-md-4"><strong>CpG / GpC sites:</strong> ${bm.cpg_count} / ${bm.gpc_count}</div>
+          <div class="col-6 col-md-4"><strong>Intercalation density:</strong> ${bm.intercalation_step_density_pct}%</div>
+          <div class="col-6 col-md-4"><strong>3D Status:</strong> ${NanoWeave.escapeHtml(p.structure_3d_status || "N/A")}</div>
+        </div>`;
+    } else {
+      const rows = Object.entries(p)
+        .filter(([k, v]) => typeof v !== "object" && k !== "note")
+        .map(([k, v]) => `<div class="col-6 small"><strong>${NanoWeave.escapeHtml(k)}:</strong> ${NanoWeave.escapeHtml(v)}</div>`)
+        .join("");
+      detailsHtml = `<div class="row g-1 mt-2">${rows}</div>`;
+    }
+    return `<div class="border rounded-3 p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <strong>${NanoWeave.escapeHtml(nc.name)}</strong>
+          <span class="badge bg-light text-dark border ms-2">${NanoWeave.escapeHtml(nc.category)}</span>
+          ${NanoWeave.valueTypeBadge("calculated")}
+        </div>
+        <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteCarrier(${nc.id})"><i class="bi bi-trash"></i></button>
+      </div>
+      ${detailsHtml}
+    </div>`;
+  }).join("");
+}
+
+async function deleteCarrier(id) {
+  await NanoWeave.api(`/api/nanocarriers/${id}`, { method: "DELETE" });
+  loadCandidates();
+}
+
+document.getElementById("dnaDesignForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  fd.set("category", "dna_nanostructure");
+  fd.set("double_stranded", document.getElementById("dnaDS").checked ? "true" : "false");
+  fd.set("generate_3d", document.getElementById("dna3D").checked ? "true" : "false");
+  try {
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, { method: "POST", body: fd });
+    NanoWeave.notify("designAlert", "DNA nanocarrier analyzed and saved.", "success");
+    loadCandidates();
+  } catch (err) {
+    NanoWeave.notify("designAlert", err.message, "danger");
+  }
+});
+
+document.getElementById("liposomeDesignForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const lipids = JSON.parse(document.getElementById("lipoJson").value);
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
+      method: "POST",
+      body: {
+        category: "liposome",
+        name: document.getElementById("lipoName").value,
+        target_diameter_nm: Number(document.getElementById("lipoDiam").value),
+        buffer_ph: Number(document.getElementById("lipoPh").value),
+        lipids,
+      },
+    });
+    NanoWeave.notify("designAlert", "Liposome formulation validated and saved.", "success");
+    loadCandidates();
+  } catch (err) {
+    NanoWeave.notify("designAlert", err.message, "danger");
+  }
+});
+
+document.getElementById("polymerDesignForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
+      method: "POST",
+      body: {
+        category: "polymeric_nanoparticle",
+        name: document.getElementById("polyName").value,
+        polymer_type: document.getElementById("polyType").value,
+        molecular_weight_kda: Number(document.getElementById("polyMw").value),
+        drug_polymer_ratio: Number(document.getElementById("polyRatio").value),
+        formulation_method: document.getElementById("polyMethod").value,
+        solvent: document.getElementById("polySolvent").value,
+      },
+    });
+    NanoWeave.notify("designAlert", "Polymeric nanoparticle validated and saved.", "success");
+    loadCandidates();
+  } catch (err) {
+    NanoWeave.notify("designAlert", err.message, "danger");
+  }
+});
+
+document.getElementById("metalDesignForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/nanocarriers`, {
+      method: "POST",
+      body: {
+        category: "metallic_nanoparticle",
+        name: document.getElementById("metalName").value,
+        core_material: document.getElementById("metalCore").value,
+        diameter_nm: Number(document.getElementById("metalDiam").value),
+        surface_coating: document.getElementById("metalCoat").value,
+      },
+    });
+    NanoWeave.notify("designAlert", "Metallic nanoparticle saved.", "success");
+    loadCandidates();
+  } catch (err) {
+    NanoWeave.notify("designAlert", err.message, "danger");
+  }
+});
+
+switchDesignForm();
+loadCandidates();
+</script>
+{% endif %}
+{% endblock %}

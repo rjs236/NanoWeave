@@ -1,0 +1,10 @@
+{
+  "name": "HSPC-Cholesterol-DSPE-PEG2000 Liposome",
+  "target_diameter_nm": 100.0,
+  "buffer_ph": 7.4,
+  "lipids": [
+    {"name": "HSPC", "mol_percent": 56.0, "mw": 762.1, "headgroup_charge": 0, "packing_parameter": 0.74},
+    {"name": "Cholesterol", "mol_percent": 38.0, "mw": 386.65, "headgroup_charge": 0, "packing_parameter": 1.15},
+    {"name": "DSPE-PEG2000", "mol_percent": 6.0, "mw": 2805.5, "headgroup_charge": -1, "packing_parameter": 0.55}
+  ]
+}

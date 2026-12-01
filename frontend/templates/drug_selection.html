@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Drug Selection{% endblock %}
+{% block page_heading %}Drug Selection &amp; PubChem Retrieval{% endblock %}
+
+{% block content %}
+<div id="drugAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">Create or select a project first.</div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="nw-card p-4 mb-3">
+      <h6 class="fw-bold mb-2"><i class="bi bi-cloud-download me-1"></i> Search PubChem PUG REST API</h6>
+      <p class="small text-secondary mb-3">Search by compound name or PubChem CID. Doxorubicin (CID 31703) is provided as a starting example.</p>
+      <form id="pubchemForm" class="mb-2">
+        <div class="input-group input-group-sm mb-2">
+          <input type="text" class="form-control" id="pubchemQuery" value="Doxorubicin" placeholder="Name or CID (e.g., Doxorubicin, 31703, Paclitaxel)">
+          <button class="btn btn-nw-primary" type="submit" id="pubchemBtn">Fetch</button>
+        </div>
+      </form>
+      <div class="d-flex flex-wrap gap-1">
+        <button class="btn btn-outline-secondary btn-sm py-0" onclick="quickPubChem('Doxorubicin')">Doxorubicin</button>
+        <button class="btn btn-outline-secondary btn-sm py-0" onclick="quickPubChem('Paclitaxel')">Paclitaxel</button>
+        <button class="btn btn-outline-secondary btn-sm py-0" onclick="quickPubChem('Curcumin')">Curcumin</button>
+        <button class="btn btn-outline-secondary btn-sm py-0" onclick="quickPubChem('Cisplatin')">Cisplatin</button>
+      </div>
+    </div>
+
+    <div class="nw-card p-4">
+      <h6 class="fw-bold mb-2"><i class="bi bi-upload me-1"></i> Upload Structure or Enter SMILES</h6>
+      <form id="uploadDrugForm" enctype="multipart/form-data">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Drug Name *</label>
+          <input type="text" class="form-control form-control-sm" name="name" id="uploadDrugName" placeholder="e.g., Doxorubicin (Local)">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">SMILES String (optional if uploading file)</label>
+          <input type="text" class="form-control form-control-sm font-monospace" name="smiles" id="uploadDrugSmiles" placeholder="OCC(=O)[C@@]1(O)...">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Or Upload File (.sdf, .mol, .mol2, .pdb, .smi)</label>
+          <input type="file" class="form-control form-control-sm" name="drug_file" accept=".sdf,.mol,.mol2,.pdb,.smi">
+        </div>
+        <button type="submit" class="btn btn-nw-teal btn-sm">Validate &amp; Add Drug</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="nw-card">
+      <div class="nw-card-header">
+        <span>Selected Project Drugs</span>
+        <a href="{{ url_for('page_molecular_preparation', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
+          Next: Molecular Prep <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="p-3" id="drugList">Loading project drugs...</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+
+function quickPubChem(name) {
+  document.getElementById("pubchemQuery").value = name;
+  document.getElementById("pubchemForm").dispatchEvent(new Event("submit"));
+}
+
+async function loadDrugs() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+  const el = document.getElementById("drugList");
+  if (!data.drugs.length) {
+    el.innerHTML = `<p class="text-muted small mb-0">No drugs added yet. Search PubChem or upload a molecular file.</p>`;
+    return;
+  }
+  el.innerHTML = data.drugs.map(d => {
+    const rd = (d.properties && d.properties.rdkit) || {};
+    const ph = (d.properties && d.properties.pharmacophores) || {};
+    return `<div class="border rounded-3 p-3 mb-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-4 text-center nw-svg-preview border-end">
+          <img src="/api/drugs/${d.id}/svg" alt="${NanoWeave.escapeHtml(d.name)}" class="img-fluid">
+        </div>
+        <div class="col-md-8">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <h6 class="fw-bold mb-0">${NanoWeave.escapeHtml(d.name)}</h6>
+            ${NanoWeave.valueTypeBadge("calculated")}
+          </div>
+          <div class="small text-muted mb-2">
+            PubChem CID: ${d.pubchem_cid || "Custom"} | Formula: <code>${NanoWeave.escapeHtml(d.molecular_formula || "-")}</code> | Prep: ${NanoWeave.escapeHtml(d.preparation_status)}
+          </div>
+          <div class="row g-1 small">
+            <div class="col-6"><strong>MW:</strong> ${rd.molecular_weight ?? "-"} Da</div>
+            <div class="col-6"><strong>cLogP:</strong> ${rd.clogp ?? "-"}</div>
+            <div class="col-6"><strong>TPSA:</strong> ${rd.tpsa ?? "-"} Å²</div>
+            <div class="col-6"><strong>HBD / HBA:</strong> ${rd.hbd ?? "-"} / ${rd.hba ?? "-"}</div>
+            <div class="col-6"><strong>Aromatic Rings:</strong> ${rd.aromatic_rings ?? "-"}</div>
+            <div class="col-6"><strong>QED:</strong> ${rd.qed ?? "-"}</div>
+          </div>
+          <div class="mt-2 small">
+            <span class="badge bg-light text-dark border">Planar Tricyclic: ${ph.planar_tricyclic_aromatic ? "Yes" : "No"}</span>
+            <span class="badge bg-light text-dark border">Basic Amine: ${ph.protonatable_amine ? "Yes" : "No"}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("pubchemForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("pubchemBtn");
+  btn.disabled = true;
+  btn.textContent = "Querying...";
+  try {
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/drugs/pubchem`, {
+      method: "POST",
+      body: { query: document.getElementById("pubchemQuery").value },
+    });
+    NanoWeave.notify("drugAlert", "Compound retrieved from PubChem and validated with RDKit.", "success");
+    loadDrugs();
+  } catch (err) {
+    NanoWeave.notify("drugAlert", err.message, "danger");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Fetch";
+  }
+});
+
+document.getElementById("uploadDrugForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/drugs/upload`, { method: "POST", body: fd });
+    NanoWeave.notify("drugAlert", "Custom drug structure validated and added.", "success");
+    loadDrugs();
+  } catch (err) {
+    NanoWeave.notify("drugAlert", err.message, "danger");
+  }
+});
+
+loadDrugs();
+</script>
+{% endif %}
+{% endblock %}

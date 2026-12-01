@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Create New Project{% endblock %}
+{% block page_heading %}Create New Research Project{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="nw-card p-4">
+      <h5 class="fw-bold mb-1">Initialize Nanocarrier Workflow Project</h5>
+      <p class="small text-secondary mb-4">
+        Each project stores nanocarrier designs, drug structures, job logs, evaluations, and generated reports for reproducibility.
+      </p>
+      <div id="projAlert"></div>
+
+      <form id="createProjectForm">
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="projName">Project Title *</label>
+          <input type="text" class="form-control" id="projName" required placeholder="e.g., CpG-Rich DNA Duplex for Doxorubicin Intercalation">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="projCategory">Primary Nanocarrier Category *</label>
+          <select class="form-select" id="projCategory" required>
+            {% for s in specs %}
+              <option value="{{ s.category_id }}">{{ s.display_name }} — {{ s.phase_label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="projObjective">Scientific Objective</label>
+          <input type="text" class="form-control" id="projObjective" placeholder="e.g., Compare GC-rich vs AT-rich duplexes for Doxorubicin binding motif density">
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="projDesc">Notes / Description</label>
+          <textarea class="form-control" id="projDesc" rows="3" placeholder="Experimental conditions, buffer salt targets, or literature hypothesis..."></textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-nw-primary px-4">Create Project &amp; Proceed to Design</button>
+          <button type="button" class="btn btn-outline-secondary" onclick="fillDemoProject()">Fill Doxorubicin DNA Example</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillDemoProject() {
+  document.getElementById("projName").value = "CpG DNA Duplex — Doxorubicin Study";
+  document.getElementById("projCategory").value = "dna_nanostructure";
+  document.getElementById("projObjective").value = "Evaluate duplex thermal stability (Tm) and 5'-CG-3' intercalation compatibility with Doxorubicin.";
+  document.getElementById("projDesc").value = "Phase 1 comparative study at 50 mM Na+, pH 7.4.";
+}
+
+document.getElementById("createProjectForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await NanoWeave.api("/api/projects", {
+      method: "POST",
+      body: {
+        name: document.getElementById("projName").value,
+        nanocarrier_category: document.getElementById("projCategory").value,
+        objective: document.getElementById("projObjective").value,
+        description: document.getElementById("projDesc").value,
+      },
+    });
+    window.location.href = `/nanocarrier-design?project_id=${res.project.id}`;
+  } catch (err) {
+    NanoWeave.notify("projAlert", err.message, "danger");
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+# NanoWeave Python Dependencies (Python 3.12+)
+Flask>=3.1.0
+Flask-SQLAlchemy>=3.1.0
+SQLAlchemy>=2.0.35
+biopython>=1.84
+rdkit>=2024.3.1
+openbabel-wheel>=3.1.1
+meeko>=0.6.0
+gemmi>=0.7.0
+openmm>=8.2.0
+numpy>=1.26.0
+scipy>=1.13.0
+reportlab>=4.2.0
+requests>=2.32.0
+Pillow>=10.4.0
+pytest>=8.3.0
+
+# Optional distributed task queue (local ThreadPoolExecutor fallback is built-in)
+# celery>=5.4.0
+# redis>=5.0.0
+
+# Optional Python Vina bindings (Linux/macOS or Windows with Boost; CLI binary supported via NANOWEAVE_VINA_PATH)
+# vina>=1.2.5

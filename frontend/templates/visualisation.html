@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}2D / 3D Visualisation{% endblock %}
+{% block page_heading %}Interactive 2D &amp; 3D Molecular Visualisation{% endblock %}
+
+{% block content %}
+<div id="visAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">Create or select a project first.</div>
+{% else %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="nw-card p-3 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-box me-1"></i> 3D Molecular Structure Viewer (3Dmol.js)</h6>
+        <div class="d-flex flex-wrap gap-2">
+          <select id="structSelect" class="form-select form-select-sm" style="max-width: 240px;" onchange="loadSelected3D()"></select>
+          <select id="styleSelect" class="form-select form-select-sm w-auto" onchange="apply3DStyle()">
+            <option value="cartoon_stick">Cartoon + Stick (DNA)</option>
+            <option value="stick">Stick</option>
+            <option value="sphere">Sphere / Spacefill</option>
+            <option value="line">Wireframe</option>
+          </select>
+          <button class="btn btn-outline-secondary btn-sm" onclick="reset3DCamera()">Reset Zoom</button>
+        </div>
+      </div>
+      <div id="molViewer" class="mol-viewer-box"></div>
+      <div class="small text-muted mt-2">
+        Drag to rotate • Scroll to zoom • Right-drag to pan. Supports canonical B-DNA PDBs, OpenMM minimized structures, and prepared drug SDF/PDBs.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="nw-card p-3 h-100">
+      <h6 class="fw-bold mb-2"><i class="bi bi-bar-chart-line me-1"></i> Candidate Comparison (Plotly.js)</h6>
+      <div id="comparisonPlot" style="height: 410px;">
+        <p class="text-muted small">Add at least two comparable DNA nanocarriers to view comparison charts.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="nw-card p-3">
+      <h6 class="fw-bold mb-2">DNA Sequence GC% &amp; Intercalation Profile</h6>
+      <div id="dnaProfilePlots"></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="nw-card p-3">
+      <h6 class="fw-bold mb-2">Drug Physicochemical Descriptor Profile</h6>
+      <div id="drugProfilePlots"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+let viewer3D = null;
+
+function init3DViewer() {
+  const el = document.getElementById("molViewer");
+  viewer3D = $3Dmol.createViewer(el, { backgroundColor: "white" });
+}
+
+function apply3DStyle() {
+  if (!viewer3D) return;
+  const mode = document.getElementById("styleSelect").value;
+  viewer3D.setStyle({}, {});
+  if (mode === "cartoon_stick") {
+    viewer3D.setStyle({ hetflag: false }, { cartoon: { color: "spectrum" }, stick: { radius: 0.14 } });
+    viewer3D.setStyle({ hetflag: true }, { stick: { colorscheme: "cyanCarbon", radius: 0.2 } });
+  } else if (mode === "stick") {
+    viewer3D.setStyle({}, { stick: { colorscheme: "default" } });
+  } else if (mode === "sphere") {
+    viewer3D.setStyle({}, { sphere: { scale: 0.35 } });
+  } else {
+    viewer3D.setStyle({}, { line: {} });
+  }
+  viewer3D.render();
+}
+
+function reset3DCamera() {
+  if (viewer3D) {
+    viewer3D.zoomTo();
+    viewer3D.render();
+  }
+}
+
+async function loadSelected3D() {
+  const sid = document.getElementById("structSelect").value;
+  if (!sid) return;
+  try {
+    const res = await NanoWeave.api(`/api/structures/${sid}/content`);
+    if (!viewer3D) init3DViewer();
+    viewer3D.clear();
+    viewer3D.addModel(res.content, res.file_format);
+    apply3DStyle();
+    viewer3D.zoomTo();
+    viewer3D.render();
+  } catch (err) {
+    NanoWeave.notify("visAlert", err.message, "danger");
+  }
+}
+
+async function loadVisualisations() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/visualisation`);
+
+  // 3D structure selector
+  const sSel = document.getElementById("structSelect");
+  if (!data.structures.length) {
+    sSel.innerHTML = `<option value="">No 3D structures available</option>`;
+  } else {
+    sSel.innerHTML = data.structures.map(s => `<option value="${s.id}">${NanoWeave.escapeHtml(s.label)}</option>`).join("");
+    loadSelected3D();
+  }
+
+  // Comparison chart
+  if (data.comparison_chart) {
+    document.getElementById("comparisonPlot").innerHTML = "";
+    Plotly.newPlot("comparisonPlot", data.comparison_chart.data, data.comparison_chart.layout, { responsive: true });
+  }
+
+  // DNA sequence charts
+  const dnaBox = document.getElementById("dnaProfilePlots");
+  if (!data.dna_charts.length) {
+    dnaBox.innerHTML = `<p class="text-muted small mb-0">No DNA sequence profiles in this project.</p>`;
+  } else {
+    dnaBox.innerHTML = data.dna_charts.map((_, i) => `<div id="dnaPlot_${i}" style="height: 310px;"></div>`).join("");
+    data.dna_charts.forEach((cfg, i) => Plotly.newPlot(`dnaPlot_${i}`, cfg.data, cfg.layout, { responsive: true }));
+  }
+
+  // Drug descriptor charts
+  const drugBox = document.getElementById("drugProfilePlots");
+  if (!data.drug_charts.length) {
+    drugBox.innerHTML = `<p class="text-muted small mb-0">No drug descriptor charts in this project.</p>`;
+  } else {
+    drugBox.innerHTML = data.drug_charts.map((_, i) => `<div id="drugPlot_${i}" style="height: 310px;"></div>`).join("");
+    data.drug_charts.forEach((cfg, i) => Plotly.newPlot(`drugPlot_${i}`, cfg.data, cfg.layout, { responsive: true }));
+  }
+}
+
+loadVisualisations();
+</script>
+{% endif %}
+{% endblock %}

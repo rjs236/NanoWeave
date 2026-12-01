@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Interaction Analysis{% endblock %}
+{% block page_heading %}Automated Molecular Interaction Analysis{% endblock %}
+
+{% block content %}
+<div id="iaAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">Create or select a project first.</div>
+{% else %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="nw-card p-4">
+      <h6 class="fw-bold mb-3">Launch Carrier-Compatible Workflow</h6>
+      <form id="launchJobForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Nanocarrier Candidate</label>
+          <select id="jobCarrierSelect" class="form-select form-select-sm" required></select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Drug Candidate</label>
+          <select id="jobDrugSelect" class="form-select form-select-sm" required></select>
+        </div>
+        <div class="form-check form-switch mb-3 small">
+          <input class="form-check-input" type="checkbox" id="runOpenmmChk" checked>
+          <label class="form-check-label" for="runOpenmmChk">Run OpenMM Amber14+GBn2 DNA Relaxation (DNA carriers)</label>
+        </div>
+        <button type="submit" class="btn btn-nw-primary w-100" id="launchBtn">
+          <i class="bi bi-play-fill me-1"></i> Execute Automated Workflow
+        </button>
+      </form>
+      <hr>
+      <div class="small text-muted">
+        <strong>External Docking Adapter Status:</strong><br>
+        AutoDock Vina:
+        {% if tool_status.autodock_vina.available %}
+          <span class="text-success fw-semibold">Configured ({{ tool_status.autodock_vina.executable }})</span>
+        {% else %}
+          <span class="text-warning-emphasis">Not installed — PDBQT prep runs; Vina docking reports unavailable cleanly.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="nw-card h-100">
+      <div class="nw-card-header">
+        <span>Workflow Job Status &amp; Execution Log</span>
+        <a href="{{ url_for('page_evaluation', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
+          Next: Evaluation <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="p-3" id="jobsBox">Loading jobs...</div>
+    </div>
+  </div>
+</div>
+
+<div class="nw-card">
+  <div class="nw-card-header">Collected Computational Outputs</div>
+  <div class="p-3" id="resultsBox">Loading results...</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+let pollHandle = null;
+
+async function refreshAnalysisView() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+  const cSel = document.getElementById("jobCarrierSelect");
+  const dSel = document.getElementById("jobDrugSelect");
+  const prevC = cSel.value;
+  const prevD = dSel.value;
+
+  cSel.innerHTML = data.nanocarriers.map(n => `<option value="${n.id}">${NanoWeave.escapeHtml(n.name)} (${NanoWeave.escapeHtml(n.category)})</option>`).join("");
+  dSel.innerHTML = data.drugs.map(d => `<option value="${d.id}">${NanoWeave.escapeHtml(d.name)}</option>`).join("");
+  if (prevC) cSel.value = prevC;
+  if (prevD) dSel.value = prevD;
+
+  const jobsEl = document.getElementById("jobsBox");
+  if (!data.jobs.length) {
+    jobsEl.innerHTML = `<p class="text-muted small mb-0">No jobs submitted yet.</p>`;
+  } else {
+    const hasRunning = data.jobs.some(j => j.status === "Pending" || j.status === "Running");
+    jobsEl.innerHTML = data.jobs.slice(0, 5).map(j => `
+      <div class="border rounded-3 p-2 mb-2 small">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>Job #${j.id} (${NanoWeave.escapeHtml(j.workflow_type)})</strong>
+          ${NanoWeave.statusBadge(j.status)}
+        </div>
+        <div class="progress my-2" style="height: 6px;">
+          <div class="progress-bar bg-info" style="width: ${j.progress_pct}%"></div>
+        </div>
+        <div class="text-muted">${NanoWeave.escapeHtml(j.current_step)}</div>
+        ${j.error_message ? `<div class="text-danger mt-1">${NanoWeave.escapeHtml(j.error_message)}</div>` : ""}
+        <pre class="bg-light p-2 rounded mt-2 mb-0" style="font-size:0.75rem; max-height:110px; overflow:auto;">${NanoWeave.escapeHtml(j.execution_log)}</pre>
+      </div>
+    `).join("");
+
+    if (hasRunning && !pollHandle) {
+      pollHandle = setInterval(refreshAnalysisView, 1500);
+    } else if (!hasRunning && pollHandle) {
+      clearInterval(pollHandle);
+      pollHandle = null;
+    }
+  }
+
+  const resEl = document.getElementById("resultsBox");
+  if (!data.results.length) {
+    resEl.innerHTML = `<p class="text-muted small mb-0">Execute a workflow above to populate computational outputs.</p>`;
+  } else {
+    resEl.innerHTML = data.results.map(r => {
+      const metricsHtml = Object.entries(r.metrics || {})
+        .filter(([k]) => k !== "modes")
+        .map(([k, v]) => `<div class="col-md-6 small"><strong>${NanoWeave.escapeHtml(k)}:</strong> ${NanoWeave.escapeHtml(typeof v === "object" ? JSON.stringify(v) : v)}</div>`)
+        .join("");
+      return `<div class="border rounded-3 p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <strong>${NanoWeave.escapeHtml(r.method_name)}</strong>
+          <div class="d-flex gap-1">
+            ${NanoWeave.statusBadge(r.compatibility_status)}
+            ${NanoWeave.valueTypeBadge(r.value_type)}
+          </div>
+        </div>
+        <div class="small text-muted mb-2">Tool: ${NanoWeave.escapeHtml(r.tool_name)} (${NanoWeave.escapeHtml(r.tool_version)})</div>
+        <div class="row g-1 mb-2">${metricsHtml}</div>
+        <div class="small text-secondary fst-italic"><i class="bi bi-info-circle me-1"></i>${NanoWeave.escapeHtml(r.limitations)}</div>
+      </div>`;
+    }).join("");
+  }
+}
+
+document.getElementById("launchJobForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const ncId = document.getElementById("jobCarrierSelect").value;
+  const dId = document.getElementById("jobDrugSelect").value;
+  if (!ncId || !dId) {
+    NanoWeave.notify("iaAlert", "Select both a nanocarrier and a drug first.", "warning");
+    return;
+  }
+  try {
+    await NanoWeave.api(`/api/projects/${PROJECT_ID}/jobs`, {
+      method: "POST",
+      body: {
+        nanocarrier_id: Number(ncId),
+        drug_id: Number(dId),
+        parameters: { run_openmm: document.getElementById("runOpenmmChk").checked },
+      },
+    });
+    NanoWeave.notify("iaAlert", "Workflow job submitted to background task manager.", "info");
+    if (!pollHandle) pollHandle = setInterval(refreshAnalysisView, 1500);
+    refreshAnalysisView();
+  } catch (err) {
+    NanoWeave.notify("iaAlert", err.message, "danger");
+  }
+});
+
+refreshAnalysisView();
+</script>
+{% endif %}
+{% endblock %}

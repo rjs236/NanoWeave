@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block page_heading %}NanoWeave Platform Overview{% endblock %}
+
+{% block content %}
+<div class="nw-card p-4 p-lg-5 mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle mb-2">Integrated Computational Nanomedicine Platform</span>
+      <h1 class="fw-bold text-dark mb-3" style="letter-spacing: -0.02em;">NanoWeave: Integrated Nanocarrier Design &amp; Analysis</h1>
+      <p class="text-secondary fs-6 mb-4">
+        Unify nanocarrier structural design, PubChem drug retrieval, RDKit &amp; Open Babel molecular preparation,
+        carrier-compatible computational workflows, interactive 2D/3D visualization, and reproducible PDF/CSV reporting
+        inside one scientifically honest workbench.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('page_create_project') }}" class="btn btn-nw-primary px-4">
+          <i class="bi bi-folder-plus me-1"></i> Create Research Project
+        </a>
+        <a href="{{ url_for('page_dashboard') }}" class="btn btn-outline-secondary px-4">
+          <i class="bi bi-speedometer2 me-1"></i> Open Research Dashboard
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-5 text-center">
+      <img src="{{ url_for('static', filename='images/nanoweave-hero.svg') }}" alt="NanoWeave Integrated Workflow" class="img-fluid rounded-3 border">
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="nw-card p-3 h-100">
+      <div class="d-flex align-items-center gap-2 text-primary fw-semibold mb-2">
+        <i class="bi bi-cpu-fill"></i> Carrier-Specific Workflows
+      </div>
+      <p class="small text-secondary mb-0">
+        Dedicated validated pipelines for DNA nanostructures, liposomes, polymeric nanoparticles, and metallic nanoparticles.
+        Unsupported methods are explicitly gated rather than faked.
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="nw-card p-3 h-100">
+      <div class="d-flex align-items-center gap-2 text-teal fw-semibold mb-2" style="color: var(--nw-teal);">
+        <i class="bi bi-shield-check"></i> Scientific Transparency
+      </div>
+      <p class="small text-secondary mb-0">
+        Every metric is tagged as <code>Calculated</code>, <code>Predicted</code>, or <code>Unavailable</code>.
+        Incomparable parameters are never collapsed into an arbitrary score.
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="nw-card p-3 h-100">
+      <div class="d-flex align-items-center gap-2 text-info fw-semibold mb-2">
+        <i class="bi bi-file-earmark-medical"></i> Reproducible Reporting
+      </div>
+      <p class="small text-secondary mb-0">
+        Automated ReportLab PDF and structured CSV exports capture inputs, software versions, interaction metrics,
+        visual comparisons, and scientific limitations.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="nw-card">
+  <div class="nw-card-header">Supported Nanocarrier Categories &amp; Method Scope</div>
+  <div class="p-3">
+    <div class="row g-3">
+      {% for spec in specs %}
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="fw-bold mb-0">{{ spec.display_name }}</h6>
+            <span class="badge bg-primary-subtle text-primary-emphasis">{{ spec.phase_label }}</span>
+          </div>
+          <p class="small text-secondary mb-2">{{ spec.short_description }}</p>
+          <div class="small">
+            <strong class="text-success">Supported:</strong> {{ spec.supported_methods | join('; ') }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

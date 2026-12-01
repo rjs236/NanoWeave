@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Research Reports{% endblock %}
+{% block page_heading %}Automated Research Reports (PDF &amp; CSV){% endblock %}
+
+{% block content %}
+<div id="repAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">Create or select a project first.</div>
+{% else %}
+<div class="nw-card p-4 mb-4">
+  <h6 class="fw-bold mb-2">Generate Reproducible Research Report</h6>
+  <p class="small text-secondary mb-3">
+    Generates a downloadable ReportLab PDF (project inputs, carrier properties, drug preparation metadata, tool versions,
+    analysis results, comparative evaluation, charts, and scientific limitations) or structured CSV dataset.
+  </p>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-nw-primary" onclick="generateReport('pdf', this)">
+      <i class="bi bi-file-earmark-pdf me-1"></i> Generate PDF Report
+    </button>
+    <button class="btn btn-nw-teal" onclick="generateReport('csv', this)">
+      <i class="bi bi-filetype-csv me-1"></i> Export CSV Data
+    </button>
+  </div>
+</div>
+
+<div class="nw-card">
+  <div class="nw-card-header">Generated Reports for Project #{{ active_project.id }}</div>
+  <div class="p-3" id="reportList">Loading reports...</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+
+async function loadReports() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+  const el = document.getElementById("reportList");
+  if (!data.reports.length) {
+    el.innerHTML = `<p class="text-muted small mb-0">No reports generated yet for this project.</p>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-responsive"><table class="table table-hover align-middle small mb-0">
+    <thead class="table-light"><tr><th>Title</th><th>Format</th><th>Created (UTC)</th><th>Action</th></tr></thead>
+    <tbody>
+      ${data.reports.map(r => `<tr>
+        <td class="fw-semibold">${NanoWeave.escapeHtml(r.title)}</td>
+        <td><span class="badge bg-info-subtle text-info-emphasis text-uppercase">${NanoWeave.escapeHtml(r.report_type)}</span></td>
+        <td>${NanoWeave.escapeHtml(r.created_at)}</td>
+        <td><a class="btn btn-outline-primary btn-sm" href="/api/reports/${r.id}/download"><i class="bi bi-download me-1"></i>Download</a></td>
+      </tr>`).join("")}
+    </tbody>
+  </table></div>`;
+}
+
+async function generateReport(fmt, btn) {
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = "Generating...";
+  try {
+    const res = await NanoWeave.api(`/api/projects/${PROJECT_ID}/reports/${fmt}`, { method: "POST" });
+    NanoWeave.notify("repAlert", `Generated ${fmt.toUpperCase()} report successfully.`, "success");
+    loadReports();
+  } catch (err) {
+    NanoWeave.notify("repAlert", err.message, "danger");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+loadReports();
+</script>
+{% endif %}
+{% endblock %}

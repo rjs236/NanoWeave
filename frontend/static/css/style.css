@@ -1,0 +1,211 @@
+/* NanoWeave Scientific Research UI Theme */
+:root {
+  --nw-navy: #0a2540;
+  --nw-navy-soft: #13385c;
+  --nw-teal: #008080;
+  --nw-cyan: #0ea5e9;
+  --nw-bg: #f8fafc;
+  --nw-surface: #ffffff;
+  --nw-border: #e2e8f0;
+  --nw-text: #1e293b;
+  --nw-muted: #64748b;
+}
+
+body {
+  background-color: var(--nw-bg);
+  color: var(--nw-text);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+}
+
+.nw-sidebar {
+  width: 256px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--nw-navy) 0%, #071b30 100%);
+  color: #e2e8f0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1030;
+  overflow-y: auto;
+  transition: transform 0.2s ease;
+}
+
+.nw-brand {
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.nw-brand-title {
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.nw-brand-sub {
+  font-size: 0.72rem;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.nw-nav-section {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  padding: 0.9rem 1.25rem 0.35rem;
+}
+
+.nw-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 1.25rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.88rem;
+  border-left: 3px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.nw-nav-link:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.nw-nav-link.active {
+  background: rgba(14, 165, 233, 0.16);
+  color: #ffffff;
+  border-left-color: var(--nw-cyan);
+  font-weight: 600;
+}
+
+.nw-main {
+  margin-left: 256px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.nw-topbar {
+  background: var(--nw-surface);
+  border-bottom: 1px solid var(--nw-border);
+  padding: 0.75rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.nw-content {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+.nw-card {
+  background: var(--nw-surface);
+  border: 1px solid var(--nw-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(10, 37, 64, 0.04);
+}
+
+.nw-card-header {
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid var(--nw-border);
+  font-weight: 600;
+  color: var(--nw-navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nw-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--nw-navy);
+}
+
+.btn-nw-primary {
+  background-color: var(--nw-navy);
+  border-color: var(--nw-navy);
+  color: #fff;
+}
+
+.btn-nw-primary:hover {
+  background-color: var(--nw-navy-soft);
+  border-color: var(--nw-navy-soft);
+  color: #fff;
+}
+
+.btn-nw-teal {
+  background-color: var(--nw-teal);
+  border-color: var(--nw-teal);
+  color: #fff;
+}
+
+.btn-nw-teal:hover {
+  background-color: #006666;
+  border-color: #006666;
+  color: #fff;
+}
+
+.badge-calculated {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.badge-predicted {
+  background-color: #e0f2fe;
+  color: #075985;
+  border: 1px solid #bae6fd;
+}
+
+.badge-unavailable, .badge-external_tool_missing {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.badge-unsupported {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.mol-viewer-box {
+  width: 100%;
+  height: 430px;
+  position: relative;
+  border: 1px solid var(--nw-border);
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.dna-seq-mono {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.86rem;
+  word-break: break-all;
+  background: #f1f5f9;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+}
+
+.nw-svg-preview svg {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 991.98px) {
+  .nw-sidebar {
+    transform: translateX(-100%);
+  }
+  .nw-sidebar.show {
+    transform: translateX(0);
+  }
+  .nw-main {
+    margin-left: 0;
+  }
+}

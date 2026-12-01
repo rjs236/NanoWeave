@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Molecular Preparation{% endblock %}
+{% block page_heading %}Automated Molecular Structure Preparation{% endblock %}
+
+{% block content %}
+<div id="prepAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">Create or select a project first.</div>
+{% else %}
+<div class="nw-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div class="small text-secondary">
+    Pipeline: <strong>RDKit ETKDGv3</strong> 3D conformer embedding → <strong>MMFF94/UFF</strong> optimization → <strong>Open Babel</strong> pH protonation → <strong>Meeko</strong> PDBQT export.
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <label class="small mb-0">Target pH:</label>
+    <input type="number" step="0.1" id="prepPh" value="7.4" class="form-control form-control-sm" style="width: 80px;">
+    <a href="{{ url_for('page_interaction_analysis', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
+      Next: Interaction Analysis <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="nw-card h-100">
+      <div class="nw-card-header">Drug Molecules</div>
+      <div class="p-3" id="prepDrugList">Loading...</div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="nw-card h-100">
+      <div class="nw-card-header">Prepared &amp; Stored Molecular Files</div>
+      <div class="p-3" id="prepStructList">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+
+async function loadPrepState() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+  const drugsEl = document.getElementById("prepDrugList");
+  if (!data.drugs.length) {
+    drugsEl.innerHTML = `<p class="text-muted small">No drugs selected yet. Visit Drug Selection first.</p>`;
+  } else {
+    drugsEl.innerHTML = data.drugs.map(d => `
+      <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center gap-2">
+        <div>
+          <div class="fw-semibold">${NanoWeave.escapeHtml(d.name)}</div>
+          <div class="small text-muted">Status: ${NanoWeave.escapeHtml(d.preparation_status)} ${d.preparation_notes ? "— " + NanoWeave.escapeHtml(d.preparation_notes) : ""}</div>
+        </div>
+        <button class="btn btn-nw-primary btn-sm" onclick="prepareDrug(${d.id}, this)">Prepare 3D &amp; PDBQT</button>
+      </div>
+    `).join("");
+  }
+
+  const structEl = document.getElementById("prepStructList");
+  if (!data.structures.length) {
+    structEl.innerHTML = `<p class="text-muted small">No molecular structure files generated yet.</p>`;
+  } else {
+    structEl.innerHTML = `<div class="table-responsive"><table class="table table-sm small mb-0">
+      <thead><tr><th>Label</th><th>Fmt</th><th>Tool</th><th>Prepared</th></tr></thead>
+      <tbody>
+        ${data.structures.map(s => `<tr>
+          <td>${NanoWeave.escapeHtml(s.label)}</td>
+          <td><code>${NanoWeave.escapeHtml(s.file_format)}</code></td>
+          <td>${NanoWeave.escapeHtml(s.preparation_tool || "-")}</td>
+          <td>${s.is_prepared ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-secondary">Raw</span>'}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table></div>`;
+  }
+}
+
+async function prepareDrug(drugId, btn) {
+  btn.disabled = true;
+  btn.textContent = "Preparing...";
+  try {
+    const ph = Number(document.getElementById("prepPh").value || 7.4);
+    await NanoWeave.api(`/api/drugs/${drugId}/prepare`, { method: "POST", body: { ph } });
+    NanoWeave.notify("prepAlert", "Drug prepared (3D SDF, PDB, and Meeko PDBQT).", "success");
+    loadPrepState();
+  } catch (err) {
+    NanoWeave.notify("prepAlert", err.message, "danger");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Prepare 3D & PDBQT";
+  }
+}
+
+loadPrepState();
+</script>
+{% endif %}
+{% endblock %}

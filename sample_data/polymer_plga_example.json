@@ -1,0 +1,8 @@
+{
+  "name": "PLGA 50:50 PEGylated Nanoparticle",
+  "polymer_type": "PLGA 50:50",
+  "molecular_weight_kda": 45.0,
+  "drug_polymer_ratio": 0.15,
+  "formulation_method": "Nanoprecipitation",
+  "solvent": "Acetone/Water"
+}

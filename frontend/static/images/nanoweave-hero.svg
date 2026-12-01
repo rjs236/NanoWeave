@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" fill="none">
+  <rect width="420" height="260" rx="16" fill="#F1F5F9"/>
+  <circle cx="320" cy="130" r="72" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="320" cy="130" r="46" fill="#CCFBF1" stroke="#008080" stroke-width="2"/>
+  <circle cx="320" cy="130" r="18" fill="#0A2540"/>
+  <path d="M55 60 C95 60, 115 110, 155 110 C195 110, 215 60, 255 60" stroke="#0A2540" stroke-width="4" stroke-linecap="round"/>
+  <path d="M55 110 C95 110, 115 60, 155 60 C195 60, 215 110, 255 110" stroke="#008080" stroke-width="4" stroke-linecap="round"/>
+  <line x1="78" y1="68" x2="78" y2="102" stroke="#0EA5E9" stroke-width="3"/>
+  <line x1="105" y1="85" x2="105" y2="85" stroke="#0EA5E9" stroke-width="3"/>
+  <line x1="132" y1="68" x2="132" y2="102" stroke="#0EA5E9" stroke-width="3"/>
+  <line x1="178" y1="68" x2="178" y2="102" stroke="#0EA5E9" stroke-width="3"/>
+  <line x1="232" y1="68" x2="232" y2="102" stroke="#0EA5E9" stroke-width="3"/>
+  <rect x="55" y="150" width="175" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="70" y="174" fill="#0A2540" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">Automated Workflow</text>
+  <text x="70" y="194" fill="#475569" font-family="Segoe UI, sans-serif" font-size="11">Design • Prep • Analyze • Report</text>
+</svg>

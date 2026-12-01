@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Evaluation &amp; Comparison{% endblock %}
+{% block page_heading %}Nanocarrier Evaluation &amp; Comparative Analysis{% endblock %}
+
+{% block content %}
+<div id="evalAlert"></div>
+{% if not active_project %}
+  <div class="alert alert-warning">Create or select a project first.</div>
+{% else %}
+<div class="nw-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="small text-secondary">
+    <strong>Evaluation Principle:</strong> Metrics are tagged as <code>Calculated</code>, <code>Predicted</code>, or <code>Unavailable</code>.
+    Candidates are ranked <em>only</em> within the same carrier category on comparable physical criteria.
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-nw-primary btn-sm" onclick="recalculateEval()">
+      <i class="bi bi-arrow-clockwise me-1"></i> Refresh Evaluation
+    </button>
+    <a href="{{ url_for('page_visualisation', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
+      Next: 2D/3D Visualisation <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+</div>
+
+<div id="evalContainer">Loading evaluations...</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if active_project %}
+<script>
+const PROJECT_ID = {{ active_project.id }};
+
+async function loadEvaluations() {
+  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+  const ncMap = Object.fromEntries(data.nanocarriers.map(n => [n.id, n]));
+  const el = document.getElementById("evalContainer");
+  if (!data.evaluations.length) {
+    el.innerHTML = `<div class="nw-card p-4 text-muted small">No evaluations generated yet. Add nanocarriers and run analysis first.</div>`;
+    return;
+  }
+
+  el.innerHTML = `<div class="row g-3">` + data.evaluations.map(ev => {
+    const nc = ncMap[ev.nanocarrier_id] || { name: `Carrier #${ev.nanocarrier_id}`, category: "-" };
+    const criteriaRows = Object.entries(ev.criteria || {}).map(([k, info]) => `
+      <tr>
+        <td class="fw-semibold">${NanoWeave.escapeHtml(k)}</td>
+        <td>${NanoWeave.escapeHtml(info.value)} ${NanoWeave.escapeHtml(info.unit || "")}</td>
+        <td>${NanoWeave.valueTypeBadge(info.value_type)}</td>
+      </tr>
+    `).join("");
+
+    return `<div class="col-lg-6">
+      <div class="nw-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h6 class="fw-bold mb-0">${NanoWeave.escapeHtml(nc.name)}</h6>
+            <span class="small text-muted">${NanoWeave.escapeHtml(nc.category)}</span>
+          </div>
+          ${ev.comparative_rank
+            ? `<span class="badge bg-primary fs-6">Rank #${ev.comparative_rank}</span>`
+            : `<span class="badge bg-secondary-subtle text-dark">Unranked</span>`}
+        </div>
+        <p class="small text-secondary mb-3">${NanoWeave.escapeHtml(ev.ranking_justification)}</p>
+
+        <div class="table-responsive mb-3">
+          <table class="table table-sm small mb-0">
+            <thead class="table-light"><tr><th>Criterion</th><th>Value</th><th>Type</th></tr></thead>
+            <tbody>${criteriaRows}</tbody>
+          </table>
+        </div>
+
+        <div class="small mb-2">
+          <strong class="text-success">Strengths:</strong>
+          <ul class="mb-1">${(ev.strengths || []).map(s => `<li>${NanoWeave.escapeHtml(s)}</li>`).join("") || "<li>None recorded</li>"}</ul>
+        </div>
+        <div class="small mb-2">
+          <strong class="text-warning-emphasis">Missing / Unsupported Analyses:</strong>
+          <ul class="mb-1">${(ev.missing_analyses || []).map(m => `<li>${NanoWeave.escapeHtml(m)}</li>`).join("") || "<li>All compatible methods completed</li>"}</ul>
+        </div>
+        <div class="small text-muted">
+          <strong>Scientific Limitations:</strong>
+          <ul class="mb-0">${(ev.limitations || []).map(l => `<li>${NanoWeave.escapeHtml(l)}</li>`).join("")}</ul>
+        </div>
+      </div>
+    </div>`;
+  }).join("") + `</div>`;
+}
+
+async function recalculateEval() {
+  await NanoWeave.api(`/api/projects/${PROJECT_ID}/evaluate`, { method: "POST" });
+  NanoWeave.notify("evalAlert", "Evaluation consolidated from latest project results.", "success");
+  loadEvaluations();
+}
+
+loadEvaluations();
+</script>
+{% endif %}
+{% endblock %}
