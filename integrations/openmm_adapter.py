@@ -1,62 +1,57 @@
-"""OpenMM adapter for Amber14 + OBC1 implicit-solvent structural energy evaluation and minimization."""
+"""OpenMM adapter for Amber14 DNA structural energy evaluation and minimization.
+
+Supports both direct Python invocation and memory-isolated subprocess execution
+so Gunicorn web workers on 512 MB containers do not retain OpenMM C++ allocations.
+"""
 
 from __future__ import annotations
 
+import importlib.metadata
 import io
+import json
 import os
-from functools import lru_cache
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from typing import Any
-
-os.environ.setdefault("OPENMM_DEFAULT_PLATFORM", "CPU")
-
-import openmm
-import openmm.app as app
-import openmm.unit as unit
 
 
 def get_version() -> str:
-    """Return installed OpenMM version."""
-    return getattr(openmm, "__version__", "unknown")
+    """Return installed OpenMM version without importing heavy C++ extensions."""
+    try:
+        return importlib.metadata.version("openmm")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
 
 
-@lru_cache(maxsize=4)
-def _get_forcefield(dna_only: bool = True, implicit_solvent: bool = True) -> app.ForceField:
-    """Cache ForceField XML parsing across calls to avoid repeated disk/XML overhead."""
-    base = "amber14/DNA.OL15.xml" if dna_only else "amber14-all.xml"
-    if implicit_solvent:
-        return app.ForceField(base, "implicit/obc1.xml")
-    return app.ForceField(base)
+def minimize_dna_pdb(pdb_text: str, max_iterations: int = 25) -> dict[str, Any]:
+    """Add missing hydrogens and run Amber14 DNA.OL15 energy minimization on a DNA PDB."""
+    os.environ.setdefault("OPENMM_DEFAULT_PLATFORM", "CPU")
+    import openmm
+    import openmm.app as app
+    import openmm.unit as unit
 
-
-def _select_platform() -> tuple[openmm.Platform, str]:
+    pdb = app.PDBFile(io.StringIO(pdb_text))
     platform_names = [openmm.Platform.getPlatform(i).getName() for i in range(openmm.Platform.getNumPlatforms())]
     platform_name = "CPU" if "CPU" in platform_names else "Reference"
-    return openmm.Platform.getPlatformByName(platform_name), platform_name
+    platform = openmm.Platform.getPlatformByName(platform_name)
 
-
-def minimize_dna_pdb(pdb_text: str, max_iterations: int = 40) -> dict[str, Any]:
-    """Add missing hydrogens and run Amber14 + OBC1 implicit-solvent energy minimization on a DNA PDB."""
-    pdb = app.PDBFile(io.StringIO(pdb_text))
-    platform, platform_name = _select_platform()
-
-    # Use lightweight non-solvent FF for rapid H-placement, then OBC1 + 1.4 nm cutoff for fast CPU minimization
     try:
-        ff_h = _get_forcefield(dna_only=True, implicit_solvent=False)
-        forcefield = _get_forcefield(dna_only=True, implicit_solvent=True)
+        forcefield = app.ForceField("amber14/DNA.OL15.xml")
         modeller = app.Modeller(pdb.topology, pdb.positions)
-        modeller.addHydrogens(ff_h, platform=platform)
-        ff_label = "Amber14 DNA.OL15 + OBC1 implicit solvent (1.4 nm cutoff)"
+        modeller.addHydrogens(forcefield, platform=platform)
+        ff_label = "Amber14 DNA.OL15 (1.0 nm cutoff)"
     except Exception:
-        ff_h = _get_forcefield(dna_only=False, implicit_solvent=False)
-        forcefield = _get_forcefield(dna_only=False, implicit_solvent=True)
+        forcefield = app.ForceField("amber14-all.xml")
         modeller = app.Modeller(pdb.topology, pdb.positions)
-        modeller.addHydrogens(ff_h, platform=platform)
-        ff_label = "Amber14 (amber14-all.xml) + OBC1 implicit solvent (1.4 nm cutoff)"
+        modeller.addHydrogens(forcefield, platform=platform)
+        ff_label = "Amber14 (amber14-all.xml, 1.0 nm cutoff)"
 
     system = forcefield.createSystem(
         modeller.topology,
         nonbondedMethod=app.CutoffNonPeriodic,
-        nonbondedCutoff=1.4 * unit.nanometer,
+        nonbondedCutoff=1.0 * unit.nanometer,
         constraints=app.HBonds,
     )
     integrator = openmm.LangevinMiddleIntegrator(
@@ -93,3 +88,30 @@ def minimize_dna_pdb(pdb_text: str, max_iterations: int = 40) -> dict[str, Any]:
         "tool": "OpenMM",
         "tool_version": get_version(),
     }
+
+
+def minimize_dna_pdb_subprocess(pdb_text: str, max_iterations: int = 25, timeout_sec: int = 120) -> dict[str, Any]:
+    """Run OpenMM minimization in an isolated subprocess so all C++ memory is freed on exit."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        in_pdb = Path(tmpdir) / "input.pdb"
+        out_json = Path(tmpdir) / "result.json"
+        in_pdb.write_text(pdb_text, encoding="utf-8")
+
+        proc = subprocess.run(
+            [sys.executable, "-m", "integrations.openmm_adapter", str(in_pdb), str(out_json), str(max_iterations)],
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+        )
+        if proc.returncode != 0 or not out_json.exists():
+            raise RuntimeError(f"OpenMM subprocess failed (exit {proc.returncode}): {proc.stderr or proc.stdout}")
+        return json.loads(out_json.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    in_path = Path(sys.argv[1])
+    out_path = Path(sys.argv[2])
+    iters = int(sys.argv[3]) if len(sys.argv) > 3 else 25
+    res = minimize_dna_pdb(in_path.read_text(encoding="utf-8"), max_iterations=iters)
+    out_path.write_text(json.dumps(res), encoding="utf-8")

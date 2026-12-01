@@ -84,21 +84,21 @@ def run_dna_drug_interaction_analysis(
             }
         )
 
-    # 2. OpenMM Amber14 + GBn2 DNA Structural Relaxation & Potential Energy
+    # 2. OpenMM Amber14 DNA Structural Relaxation & Potential Energy (subprocess-isolated)
     minimized_pdb_path = dna_pdb_path
     if run_openmm_minimization and dna_pdb_path and dna_pdb_path.exists():
         if progress_cb:
-            progress_cb(65, "Running OpenMM Amber14+GBn2 DNA energy minimization")
+            progress_cb(65, "Running OpenMM Amber14 DNA energy minimization")
         try:
             raw_pdb = dna_pdb_path.read_text(encoding="utf-8")
-            omm_res = openmm_adapter.minimize_dna_pdb(raw_pdb, max_iterations=80)
+            omm_res = openmm_adapter.minimize_dna_pdb_subprocess(raw_pdb, max_iterations=25)
             min_path = dna_pdb_path.with_name(dna_pdb_path.stem + "_minimized.pdb")
             min_path.write_text(omm_res["minimized_pdb_text"], encoding="utf-8")
             minimized_pdb_path = min_path
 
             results.append(
                 {
-                    "method_name": "DNA Receptor Structural Energy Minimization (Amber14 + GBn2)",
+                    "method_name": "DNA Receptor Structural Energy Minimization (Amber14 DNA.OL15)",
                     "tool_name": "OpenMM",
                     "tool_version": omm_res["tool_version"],
                     "compatibility_status": "supported",
@@ -152,7 +152,7 @@ def run_dna_drug_interaction_analysis(
             ligand_pdbqt_path=drug_pdbqt_path,
             output_pdbqt_path=docked_out,
             center=(center[0], center[1], center[2]),
-            box_size=(26.0, 26.0, 32.0),
+            box_size=(20.0, 20.0, 24.0),
             exhaustiveness=exhaustiveness,
         )
         out_files = {"prepared_receptor_pdbqt": rec_prep["pdbqt_path"]}
