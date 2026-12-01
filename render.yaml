@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: nanoweave
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NANOWEAVE_SECRET_KEY
+        generateValue: true
+      - key: NANOWEAVE_MAX_WORKERS
+        value: "2"
+      - key: OPENMM_DEFAULT_PLATFORM
+        value: CPU
+    # Optional: For persistent SQLite, uploads, and PDF/CSV reports on paid plans,
+    # attach a Disk at /app/data and set:
+    #   NANOWEAVE_DATABASE_URI=sqlite:////app/data/nanoweave.db
+    #   NANOWEAVE_UPLOAD_DIR=/app/data/uploads
+    #   NANOWEAVE_RESULTS_DIR=/app/data/results
+    #   NANOWEAVE_REPORTS_DIR=/app/data/reports

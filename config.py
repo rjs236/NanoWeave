@@ -65,3 +65,7 @@ class Config:
             cls.INSTANCE_FOLDER,
         ):
             folder.mkdir(parents=True, exist_ok=True)
+        if cls.SQLALCHEMY_DATABASE_URI.startswith("sqlite:///"):
+            db_path = Path(cls.SQLALCHEMY_DATABASE_URI.replace("sqlite:///", "", 1))
+            if db_path.parent:
+                db_path.parent.mkdir(parents=True, exist_ok=True)

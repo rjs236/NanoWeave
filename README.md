@@ -67,6 +67,28 @@ Open `http://127.0.0.1:5000` in your browser.
 
 ---
 
+## Cloud Deployment (Docker / Render / Railway)
+
+Because NanoWeave runs compiled scientific libraries (`RDKit`, `OpenMM`, `Open Babel`, `SciPy`, ~388 MB installed), background analysis threads, and persistent SQLite/file outputs, **container-based hosts** (Render, Railway, Fly.io, Cloud Run, or a Docker VM) are recommended over serverless platforms like Vercel (which enforce a 250 MB bundle limit and ephemeral read-only filesystems).
+
+### Deploy with Docker
+
+The included [`Dockerfile`](Dockerfile) builds Python 3.12 with all scientific dependencies **plus `autodock-vina` pre-installed**:
+
+```bash
+docker build -t nanoweave .
+docker run -p 5000:5000 nanoweave
+```
+
+### Deploy on Render (Blueprint)
+
+1. Push this repository to GitHub (`rjs236/NanoWeave`).
+2. In Render, choose **New → Blueprint** (or **New Web Service → Docker**) and connect `rjs236/NanoWeave`.
+3. Render automatically picks up [`render.yaml`](render.yaml) and checks `/api/health`.
+4. *(Optional)* Attach a Persistent Disk at `/app/data` and set `NANOWEAVE_DATABASE_URI`, `NANOWEAVE_UPLOAD_DIR`, `NANOWEAVE_RESULTS_DIR`, and `NANOWEAVE_REPORTS_DIR` as documented in `render.yaml`.
+
+---
+
 ## Running Automated Tests
 
 ```powershell
