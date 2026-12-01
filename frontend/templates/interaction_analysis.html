@@ -5,7 +5,7 @@
 {% block content %}
 <div id="iaAlert"></div>
 {% if not active_project %}
-  <div class="alert alert-warning">Create or select a project first.</div>
+<div class="alert alert-warning">Create or select a project first.</div>
 {% else %}
 <div class="row g-4 mb-4">
   <div class="col-lg-5">
@@ -23,14 +23,15 @@
         <div class="mb-2">
           <label class="form-label small fw-semibold">AutoDock Vina Exhaustiveness (DNA Docking)</label>
           <select id="vinaExhaustSelect" class="form-select form-select-sm">
-            <option value="2">2 — Fast Screen (Recommended for Cloud Free Tier)</option>
-            <option value="4" selected>4 — Balanced Default</option>
+            <option value="2" selected>2 — Fast Screen (Recommended for Cloud Free Tier)</option>
+            <option value="4">4 — Balanced</option>
             <option value="8">8 — Thorough Search (Slower)</option>
           </select>
         </div>
         <div class="form-check form-switch mb-3 small">
           <input class="form-check-input" type="checkbox" id="runOpenmmChk" checked>
-          <label class="form-check-label" for="runOpenmmChk">Run OpenMM Amber14+GBn2 DNA Relaxation (DNA carriers)</label>
+          <label class="form-check-label" for="runOpenmmChk">Run OpenMM Amber14+GBn2 DNA Relaxation (DNA
+            carriers)</label>
         </div>
         <button type="submit" class="btn btn-nw-primary w-100" id="launchBtn">
           <i class="bi bi-play-fill me-1"></i> Execute Automated Workflow
@@ -41,9 +42,10 @@
         <strong>External Docking Adapter Status:</strong><br>
         AutoDock Vina:
         {% if tool_status.autodock_vina.available %}
-          <span class="text-success fw-semibold">Configured ({{ tool_status.autodock_vina.executable }})</span>
+        <span class="text-success fw-semibold">Configured ({{ tool_status.autodock_vina.executable }})</span>
         {% else %}
-          <span class="text-warning-emphasis">Not installed — PDBQT prep runs; Vina docking reports unavailable cleanly.</span>
+        <span class="text-warning-emphasis">Not installed — PDBQT prep runs; Vina docking reports unavailable
+          cleanly.</span>
         {% endif %}
       </div>
     </div>
@@ -72,22 +74,22 @@
 {% block scripts %}
 {% if active_project %}
 <script>
-const PROJECT_ID = {{ active_project.id }};
-let pollHandle = null;
+  const PROJECT_ID = {{ active_project.id }};
+  let pollHandle = null;
 
-const WORKFLOW_STAGES = [
-  { key: "Validating input structures", label: "1. Validate Inputs", minPct: 15 },
-  { key: "Preparing molecular structures", label: "2. Prepare Structures", minPct: 30 },
-  { key: "Selecting compatible analysis methods", label: "3. Select Methods", minPct: 45 },
-  { key: "Running computational analysis", label: "4. Run Analysis", minPct: 60 },
-  { key: "Processing results", label: "5. Process Results", minPct: 80 },
-];
+  const WORKFLOW_STAGES = [
+    { key: "Validating input structures", label: "1. Validate Inputs", minPct: 15 },
+    { key: "Preparing molecular structures", label: "2. Prepare Structures", minPct: 30 },
+    { key: "Selecting compatible analysis methods", label: "3. Select Methods", minPct: 45 },
+    { key: "Running computational analysis", label: "4. Run Analysis", minPct: 60 },
+    { key: "Processing results", label: "5. Process Results", minPct: 80 },
+  ];
 
-function renderStageStepper(job) {
-  const pct = job.progress_pct || 0;
-  const isDone = job.status === "Completed";
-  const isFail = job.status === "Failed";
-  return `<div class="nw-stepper my-2">
+  function renderStageStepper(job) {
+    const pct = job.progress_pct || 0;
+    const isDone = job.status === "Completed";
+    const isFail = job.status === "Failed";
+    return `<div class="nw-stepper my-2">
     ${WORKFLOW_STAGES.map(st => {
       let cls = "";
       let icon = "bi-circle";
@@ -104,39 +106,42 @@ function renderStageStepper(job) {
       return `<div class="nw-step-pill ${cls}"><i class="bi ${icon}"></i><span>${st.label}</span></div>`;
     }).join("")}
   </div>`;
-}
+  }
 
-document.getElementById("jobsBox").innerHTML = NanoWeave.skeletonCards(1);
-document.getElementById("resultsBox").innerHTML = NanoWeave.skeletonCards(2);
+  document.getElementById("jobsBox").innerHTML = NanoWeave.skeletonCards(1);
+  document.getElementById("resultsBox").innerHTML = NanoWeave.skeletonCards(2);
 
-async function refreshAnalysisView() {
-  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
-  const cSel = document.getElementById("jobCarrierSelect");
-  const dSel = document.getElementById("jobDrugSelect");
-  const prevC = cSel.value;
-  const prevD = dSel.value;
+  async function refreshAnalysisView() {
+    const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+    const cSel = document.getElementById("jobCarrierSelect");
+    const dSel = document.getElementById("jobDrugSelect");
+    const prevC = cSel.value;
+    const prevD = dSel.value;
 
-  cSel.innerHTML = data.nanocarriers.length
-    ? data.nanocarriers.map(n => `<option value="${n.id}">${NanoWeave.escapeHtml(n.name)} (${NanoWeave.escapeHtml(n.category)})</option>`).join("")
-    : `<option value="">No nanocarriers designed yet</option>`;
-  dSel.innerHTML = data.drugs.length
-    ? data.drugs.map(d => `<option value="${d.id}">${NanoWeave.escapeHtml(d.name)}</option>`).join("")
-    : `<option value="">No drugs selected yet</option>`;
-  if (prevC) cSel.value = prevC;
-  if (prevD) dSel.value = prevD;
+    cSel.innerHTML = data.nanocarriers.length
+      ? data.nanocarriers.map(n => `<option value="${n.id}">${NanoWeave.escapeHtml(n.name)} (${NanoWeave.escapeHtml(n.category)})</option>`).join("")
+      : `<option value="">No nanocarriers designed yet</option>`;
+    dSel.innerHTML = data.drugs.length
+      ? data.drugs.map(d => `<option value="${d.id}">${NanoWeave.escapeHtml(d.name)}</option>`).join("")
+      : `<option value="">No drugs selected yet</option>`;
+    if (prevC) cSel.value = prevC;
+    if (prevD) dSel.value = prevD;
 
-  const jobsEl = document.getElementById("jobsBox");
-  if (!data.jobs.length) {
-    jobsEl.innerHTML = `<p class="text-muted small mb-0">No jobs submitted yet. Select a nanocarrier and drug on the left to start.</p>`;
-  } else {
-    const hasRunning = data.jobs.some(j => j.status === "Pending" || j.status === "Running");
-    jobsEl.innerHTML = data.jobs.slice(0, 4).map(j => `
+    const jobsEl = document.getElementById("jobsBox");
+    if (!data.jobs.length) {
+      jobsEl.innerHTML = `<p class="text-muted small mb-0">No jobs submitted yet. Select a nanocarrier and drug on the left to start.</p>`;
+    } else {
+      const hasRunning = data.jobs.some(j => j.status === "Pending" || j.status === "Running");
+      jobsEl.innerHTML = data.jobs.slice(0, 4).map(j => `
       <div class="border rounded-3 p-3 mb-2 small bg-white">
         <div class="d-flex justify-content-between align-items-center">
           <strong>Job #${j.id} (${NanoWeave.escapeHtml(j.workflow_type)})</strong>
           <div class="d-flex align-items-center gap-2">
             <span class="text-muted">${j.progress_pct}%</span>
             ${NanoWeave.statusBadge(j.status)}
+            <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Delete job" onclick="deleteJob(${j.id}, this)">
+              <i class="bi bi-trash"></i>
+            </button>
           </div>
         </div>
         <div class="progress my-2" style="height: 6px;">
@@ -149,24 +154,24 @@ async function refreshAnalysisView() {
       </div>
     `).join("");
 
-    if (hasRunning && !pollHandle) {
-      pollHandle = setInterval(refreshAnalysisView, 1500);
-    } else if (!hasRunning && pollHandle) {
-      clearInterval(pollHandle);
-      pollHandle = null;
+      if (hasRunning && !pollHandle) {
+        pollHandle = setInterval(refreshAnalysisView, 1500);
+      } else if (!hasRunning && pollHandle) {
+        clearInterval(pollHandle);
+        pollHandle = null;
+      }
     }
-  }
 
-  const resEl = document.getElementById("resultsBox");
-  if (!data.results.length) {
-    resEl.innerHTML = `<p class="text-muted small mb-0">Execute a workflow above to populate computational outputs.</p>`;
-  } else {
-    resEl.innerHTML = data.results.map(r => {
-      const metricsHtml = Object.entries(r.metrics || {})
-        .filter(([k]) => k !== "modes")
-        .map(([k, v]) => `<div class="col-md-6 small"><strong>${NanoWeave.escapeHtml(k)}:</strong> ${NanoWeave.escapeHtml(typeof v === "object" ? JSON.stringify(v) : v)}</div>`)
-        .join("");
-      return `<div class="border rounded-3 p-3 mb-3 nw-card-hover bg-white">
+    const resEl = document.getElementById("resultsBox");
+    if (!data.results.length) {
+      resEl.innerHTML = `<p class="text-muted small mb-0">Execute a workflow above to populate computational outputs.</p>`;
+    } else {
+      resEl.innerHTML = data.results.map(r => {
+        const metricsHtml = Object.entries(r.metrics || {})
+          .filter(([k]) => k !== "modes")
+          .map(([k, v]) => `<div class="col-md-6 small"><strong>${NanoWeave.escapeHtml(k)}:</strong> ${NanoWeave.escapeHtml(typeof v === "object" ? JSON.stringify(v) : v)}</div>`)
+          .join("");
+        return `<div class="border rounded-3 p-3 mb-3 nw-card-hover bg-white">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <strong>${NanoWeave.escapeHtml(r.method_name)}</strong>
           <div class="d-flex gap-1">
@@ -178,42 +183,54 @@ async function refreshAnalysisView() {
         <div class="row g-1 mb-2">${metricsHtml}</div>
         <div class="small text-secondary fst-italic"><i class="bi bi-info-circle me-1"></i>${NanoWeave.escapeHtml(r.limitations)}</div>
       </div>`;
-    }).join("");
+      }).join("");
+    }
   }
-}
 
-document.getElementById("launchJobForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const ncId = document.getElementById("jobCarrierSelect").value;
-  const dId = document.getElementById("jobDrugSelect").value;
-  if (!ncId || !dId) {
-    NanoWeave.notify("iaAlert", "Select both a nanocarrier and a drug first.", "warning");
-    return;
-  }
-  const btn = document.getElementById("launchBtn");
-  await NanoWeave.withButtonLoading(btn, "Submitting Workflow...", async () => {
+  async function deleteJob(jobId, btn) {
+  await NanoWeave.withButtonLoading(btn, "...", async () => {
     try {
-      await NanoWeave.api(`/api/projects/${PROJECT_ID}/jobs`, {
-        method: "POST",
-        body: {
-          nanocarrier_id: Number(ncId),
-          drug_id: Number(dId),
-          parameters: {
-            run_openmm: document.getElementById("runOpenmmChk").checked,
-            vina_exhaustiveness: Number(document.getElementById("vinaExhaustSelect").value || 4),
-          },
-        },
-      });
-      NanoWeave.notify("iaAlert", "Workflow job submitted. Live progress updates below.", "info");
-      if (!pollHandle) pollHandle = setInterval(refreshAnalysisView, 1500);
+      await NanoWeave.api(`/api/jobs/${jobId}`, { method: "DELETE" });
+      NanoWeave.notify("iaAlert", `Deleted Job #${jobId}.`, "success");
       refreshAnalysisView();
     } catch (err) {
       NanoWeave.notify("iaAlert", err.message, "danger");
     }
   });
-});
+}
 
-refreshAnalysisView();
+document.getElementById("launchJobForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ncId = document.getElementById("jobCarrierSelect").value;
+    const dId = document.getElementById("jobDrugSelect").value;
+    if (!ncId || !dId) {
+      NanoWeave.notify("iaAlert", "Select both a nanocarrier and a drug first.", "warning");
+      return;
+    }
+    const btn = document.getElementById("launchBtn");
+    await NanoWeave.withButtonLoading(btn, "Submitting Workflow...", async () => {
+      try {
+        await NanoWeave.api(`/api/projects/${PROJECT_ID}/jobs`, {
+          method: "POST",
+          body: {
+            nanocarrier_id: Number(ncId),
+            drug_id: Number(dId),
+            parameters: {
+              run_openmm: document.getElementById("runOpenmmChk").checked,
+              vina_exhaustiveness: Number(document.getElementById("vinaExhaustSelect").value || 4),
+            },
+          },
+        });
+        NanoWeave.notify("iaAlert", "Workflow job submitted. Live progress updates below.", "info");
+        if (!pollHandle) pollHandle = setInterval(refreshAnalysisView, 1500);
+        refreshAnalysisView();
+      } catch (err) {
+        NanoWeave.notify("iaAlert", err.message, "danger");
+      }
+    });
+  });
+
+  refreshAnalysisView();
 </script>
 {% endif %}
 {% endblock %}

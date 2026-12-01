@@ -19,7 +19,8 @@ def run_dna_drug_interaction_analysis(
     dna_pdb_path: Path | None,
     drug_pdbqt_path: Path | None,
     run_openmm_minimization: bool = True,
-    vina_exhaustiveness: int = 4,
+    vina_exhaustiveness: int = 2,
+    progress_cb: Any = None,
 ) -> list[dict[str, Any]]:
     """Execute validated DNA-small-molecule computational methods and report adapter status honestly."""
     results: list[dict[str, Any]] = []
@@ -86,9 +87,11 @@ def run_dna_drug_interaction_analysis(
     # 2. OpenMM Amber14 + GBn2 DNA Structural Relaxation & Potential Energy
     minimized_pdb_path = dna_pdb_path
     if run_openmm_minimization and dna_pdb_path and dna_pdb_path.exists():
+        if progress_cb:
+            progress_cb(65, "Running OpenMM Amber14+GBn2 DNA energy minimization")
         try:
             raw_pdb = dna_pdb_path.read_text(encoding="utf-8")
-            omm_res = openmm_adapter.minimize_dna_pdb(raw_pdb, max_iterations=150)
+            omm_res = openmm_adapter.minimize_dna_pdb(raw_pdb, max_iterations=80)
             min_path = dna_pdb_path.with_name(dna_pdb_path.stem + "_minimized.pdb")
             min_path.write_text(omm_res["minimized_pdb_text"], encoding="utf-8")
             minimized_pdb_path = min_path
@@ -133,6 +136,8 @@ def run_dna_drug_interaction_analysis(
 
     # 3. AutoDock Vina DNA-Drug Rigid Receptor Docking Adapter
     if minimized_pdb_path and minimized_pdb_path.exists() and drug_pdbqt_path and drug_pdbqt_path.exists():
+        if progress_cb:
+            progress_cb(75, f"Running AutoDock Vina DNA docking (exhaustiveness={vina_exhaustiveness})")
         rec_prep = prepare_dna_receptor_for_docking(project_id, nanocarrier_id, minimized_pdb_path)
         inspected = biopython_adapter.inspect_structure_file(str(minimized_pdb_path), "pdb")
         center = tuple(inspected["bounding_box_angstrom"]["center"])

@@ -729,6 +729,22 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         results = [r.to_dict() for r in AnalysisResult.query.filter_by(job_id=job_id).all()]
         return jsonify({"job": job.to_dict(), "results": results}), 200
 
+    @app.delete("/api/jobs/<int:job_id>")
+    def api_delete_job(job_id: int) -> tuple[Response, int]:
+        job = db.session.get(AnalysisJob, job_id)
+        if not job:
+            return jsonify({"error": "Job not found."}), 404
+        pid = job.project_id
+        db.session.delete(job)
+        db.session.commit()
+        proj = db.session.get(Project, pid)
+        if proj:
+            remaining_done = AnalysisJob.query.filter_by(project_id=pid, status="Completed").count()
+            proj.status = "Analyzed" if remaining_done > 0 else "Active"
+            db.session.commit()
+            refresh_project_evaluations(pid)
+        return jsonify({"deleted": job_id}), 200
+
     @app.post("/api/projects/<int:project_id>/evaluate")
     def api_evaluate_project(project_id: int) -> tuple[Response, int]:
         proj = db.session.get(Project, project_id)

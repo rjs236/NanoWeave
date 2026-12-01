@@ -93,7 +93,21 @@ def run_vina_docking(
         str(output_pdbqt_path),
     ]
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+    except subprocess.TimeoutExpired:
+        return {
+            "executed": False,
+            "compatibility_status": "partial",
+            "value_type": "unavailable",
+            "tool_name": Path(vina_exec).stem,
+            "tool_version": _detect_vina_version(vina_exec),
+            "message": (
+                "AutoDock Vina exceeded the 120s execution budget on this host. "
+                "Lower Vina exhaustiveness (e.g. 2) or run locally on multi-core hardware."
+            ),
+            "metrics": {"exhaustiveness": exhaustiveness, "timeout_sec": 120},
+        }
     if proc.returncode != 0:
         raise RuntimeError(f"AutoDock Vina failed (exit {proc.returncode}): {proc.stderr or proc.stdout}")
 

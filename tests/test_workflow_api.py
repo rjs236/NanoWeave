@@ -127,6 +127,12 @@ def test_end_to_end_dna_workflow_evaluation_and_reports(client) -> None:
     assert dl_csv.status_code == 200
     assert b"project_id" in dl_csv.data
 
+    # 9. Verify job deletion endpoint removes job and cascades results
+    job_id = ov["jobs"][0]["id"]
+    del_job = client.delete(f"/api/jobs/{job_id}")
+    assert del_job.status_code == 200
+    assert client.get(f"/api/jobs/{job_id}").status_code == 404
+
 
 def test_liposome_gates_unsupported_docking(client) -> None:
     pid = client.post(

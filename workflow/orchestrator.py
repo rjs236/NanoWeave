@@ -243,6 +243,14 @@ def execute_dna_pipeline(
             project_id=nc.project_id, entity_type="nanocarrier", entity_id=nc.id, file_format="pdb"
         ).first()
 
+    def _update_progress(pct: int, step_msg: str) -> None:
+        j = db.session.get(AnalysisJob, job.id)
+        if j:
+            j.progress_pct = pct
+            j.current_step = step_msg
+            j.execution_log = (j.execution_log or "") + f"\n[{_ts()}] {step_msg}..."
+            db.session.commit()
+
     return run_dna_drug_interaction_analysis(
         project_id=nc.project_id,
         nanocarrier_id=nc.id,
@@ -252,7 +260,8 @@ def execute_dna_pipeline(
         dna_pdb_path=Path(dna_pdb.file_path) if dna_pdb else None,
         drug_pdbqt_path=Path(drug_pdbqt.file_path) if drug_pdbqt else None,
         run_openmm_minimization=bool((job.parameters_json or {}).get("run_openmm", True)),
-        vina_exhaustiveness=int((job.parameters_json or {}).get("vina_exhaustiveness", 4)),
+        vina_exhaustiveness=int((job.parameters_json or {}).get("vina_exhaustiveness", 2)),
+        progress_cb=_update_progress,
     )
 
 
