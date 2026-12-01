@@ -45,7 +45,10 @@
           <label class="form-label small">Or Upload File (.sdf, .mol, .mol2, .pdb, .smi)</label>
           <input type="file" class="form-control form-control-sm" name="drug_file" accept=".sdf,.mol,.mol2,.pdb,.smi">
         </div>
-        <button type="submit" id="uploadDrugBtn" class="btn btn-nw-teal btn-sm">Validate &amp; Add Drug</button>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" id="uploadDrugBtn" class="btn btn-nw-teal btn-sm">Validate &amp; Add Drug</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillDoxorubicinSmiles()">Preset: Doxorubicin SMILES</button>
+        </div>
       </form>
     </div>
   </div>
@@ -75,6 +78,12 @@
   function quickPubChem(name) {
     document.getElementById("pubchemQuery").value = name;
     document.getElementById("pubchemForm").dispatchEvent(new Event("submit"));
+  }
+
+  function fillDoxorubicinSmiles() {
+    document.getElementById("uploadDrugName").value = "Doxorubicin";
+    document.getElementById("uploadDrugSmiles").value =
+      "OCC(=O)[C@@]1(O)Cc2c(O)c3C(=O)c4cccc(OC)c4C(=O)c3c(O)c2[C@@H](O[C@H]2C[C@H](N)[C@H](O)[C@H](C)O2)C1";
   }
 
   async function loadDrugs() {

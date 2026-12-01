@@ -92,3 +92,50 @@ def test_dna_3d_skip_above_60bp() -> None:
     res = design_dna_nanocarrier("Long Origami Segment", sequence_or_fasta=long_seq, generate_3d=True)
     assert res["generated_pdb_text"] is None
     assert res["computed_properties"]["structure_3d_status"] == "skipped_sequence_over_60bp"
+
+
+def test_pubchem_retries_on_503_and_caches(monkeypatch) -> None:
+    from integrations.pubchem import PubChemClient
+
+    PubChemClient._cache.clear()
+    calls = {"count": 0}
+
+    class FakeResp:
+        def __init__(self, code: int, payload: dict | None = None, text: str = ""):
+            self.status_code = code
+            self._payload = payload
+            self.text = text
+            self.headers = {}
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, headers=None, timeout=None):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return FakeResp(503, text="PUGREST.ServerBusy")
+        if "/property/" in url:
+            return FakeResp(
+                200,
+                payload={
+                    "PropertyTable": {
+                        "Properties": [
+                            {"CID": 31703, "Title": "Doxorubicin", "CanonicalSMILES": DOX_SMILES}
+                        ]
+                    }
+                },
+            )
+        return FakeResp(404)
+
+    monkeypatch.setattr("integrations.pubchem.requests.get", fake_get)
+    monkeypatch.setattr("integrations.pubchem.time.sleep", lambda _: None)
+
+    client = PubChemClient(max_retries=2)
+    first = client.fetch_compound("Doxorubicin")
+    assert first["cid"] == 31703
+    assert calls["count"] == 3  # 503 retry + 200 property + 404 3D SDF
+
+    # Second call should be served from in-memory TTL cache without hitting HTTP
+    second = client.fetch_compound("doxorubicin")
+    assert second["cid"] == 31703
+    assert calls["count"] == 3

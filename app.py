@@ -518,7 +518,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         except PubChemNotFoundError as exc:
             return jsonify({"error": str(exc)}), 404
         except PubChemError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": str(exc)}), getattr(exc, "status_code", 502)
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
