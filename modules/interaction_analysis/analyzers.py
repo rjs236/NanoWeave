@@ -19,6 +19,7 @@ def run_dna_drug_interaction_analysis(
     dna_pdb_path: Path | None,
     drug_pdbqt_path: Path | None,
     run_openmm_minimization: bool = True,
+    run_vina_docking: bool = True,
     vina_exhaustiveness: int = 2,
     progress_cb: Any = None,
 ) -> list[dict[str, Any]]:
@@ -135,7 +136,10 @@ def run_dna_drug_interaction_analysis(
             )
 
     # 3. AutoDock Vina DNA-Drug Rigid Receptor Docking Adapter
-    if minimized_pdb_path and minimized_pdb_path.exists() and drug_pdbqt_path and drug_pdbqt_path.exists():
+    if run_vina_docking and minimized_pdb_path and minimized_pdb_path.exists() and drug_pdbqt_path and drug_pdbqt_path.exists():
+        import gc
+
+        gc.collect()
         if progress_cb:
             progress_cb(75, f"Running AutoDock Vina DNA docking (exhaustiveness={vina_exhaustiveness})")
         rec_prep = prepare_dna_receptor_for_docking(project_id, nanocarrier_id, minimized_pdb_path)
@@ -152,7 +156,7 @@ def run_dna_drug_interaction_analysis(
             ligand_pdbqt_path=drug_pdbqt_path,
             output_pdbqt_path=docked_out,
             center=(center[0], center[1], center[2]),
-            box_size=(20.0, 20.0, 24.0),
+            box_size=(16.0, 16.0, 18.0),
             exhaustiveness=exhaustiveness,
         )
         out_files = {"prepared_receptor_pdbqt": rec_prep["pdbqt_path"]}

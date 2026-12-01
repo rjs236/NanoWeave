@@ -48,7 +48,8 @@ class Config:
     # Background task execution
     CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "")
     CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "")
-    MAX_WORKERS = int(os.environ.get("NANOWEAVE_MAX_WORKERS", "2"))
+    MAX_WORKERS = int(os.environ.get("NANOWEAVE_MAX_WORKERS", "1"))
+    VINA_CPU = int(os.environ.get("NANOWEAVE_VINA_CPU", "1"))
 
     # Scientific defaults
     DEFAULT_DNA_NA_MM = 50.0

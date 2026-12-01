@@ -28,10 +28,13 @@
             <option value="8">8 — Thorough Search (Slower)</option>
           </select>
         </div>
-        <div class="form-check form-switch mb-3 small">
+        <div class="form-check form-switch mb-2 small">
           <input class="form-check-input" type="checkbox" id="runOpenmmChk" checked>
-          <label class="form-check-label" for="runOpenmmChk">Run OpenMM Amber14+GBn2 DNA Relaxation (DNA
-            carriers)</label>
+          <label class="form-check-label" for="runOpenmmChk">Run OpenMM Amber14 DNA Relaxation (DNA carriers)</label>
+        </div>
+        <div class="form-check form-switch mb-3 small">
+          <input class="form-check-input" type="checkbox" id="runVinaChk" checked>
+          <label class="form-check-label" for="runVinaChk">Run AutoDock Vina Docking (DNA carriers)</label>
         </div>
         <button type="submit" class="btn btn-nw-primary w-100" id="launchBtn">
           <i class="bi bi-play-fill me-1"></i> Execute Automated Workflow
@@ -112,7 +115,21 @@
   document.getElementById("resultsBox").innerHTML = NanoWeave.skeletonCards(2);
 
   async function refreshAnalysisView() {
-    const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+    let data;
+    try {
+      data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+    } catch (err) {
+      if (pollHandle) {
+        clearInterval(pollHandle);
+        pollHandle = null;
+      }
+      NanoWeave.notify(
+        "iaAlert",
+        `Unable to refresh project status (${err.message}). If hosted on Render Free tier, the container may have restarted or reset ephemeral storage.`,
+        "warning"
+      );
+      return;
+    }
     const cSel = document.getElementById("jobCarrierSelect");
     const dSel = document.getElementById("jobDrugSelect");
     const prevC = cSel.value;
@@ -217,7 +234,8 @@ document.getElementById("launchJobForm").addEventListener("submit", async (e) =>
             drug_id: Number(dId),
             parameters: {
               run_openmm: document.getElementById("runOpenmmChk").checked,
-              vina_exhaustiveness: Number(document.getElementById("vinaExhaustSelect").value || 4),
+              run_vina: document.getElementById("runVinaChk").checked,
+              vina_exhaustiveness: Number(document.getElementById("vinaExhaustSelect").value || 2),
             },
           },
         });

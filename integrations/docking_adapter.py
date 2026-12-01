@@ -89,11 +89,11 @@ def run_vina_docking(
         str(exhaustiveness),
         "--num_modes",
         str(num_modes),
+        "--cpu",
+        str(max(1, Config.VINA_CPU)),
         "--out",
         str(output_pdbqt_path),
     ]
-    if Config.MAX_WORKERS <= 1:
-        cmd.extend(["--cpu", "1"])
 
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)

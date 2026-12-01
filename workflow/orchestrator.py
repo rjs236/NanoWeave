@@ -260,6 +260,7 @@ def execute_dna_pipeline(
         dna_pdb_path=Path(dna_pdb.file_path) if dna_pdb else None,
         drug_pdbqt_path=Path(drug_pdbqt.file_path) if drug_pdbqt else None,
         run_openmm_minimization=bool((job.parameters_json or {}).get("run_openmm", True)),
+        run_vina_docking=bool((job.parameters_json or {}).get("run_vina", True)),
         vina_exhaustiveness=int((job.parameters_json or {}).get("vina_exhaustiveness", 2)),
         progress_cb=_update_progress,
     )
