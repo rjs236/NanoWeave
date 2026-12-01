@@ -5,19 +5,21 @@
 {% block content %}
 <div id="selAlert"></div>
 {% if not active_project %}
-  <div class="alert alert-warning">
-    No project selected. <a href="{{ url_for('page_create_project') }}" class="alert-link">Create a project</a> first to assign a nanocarrier category.
-  </div>
+<div class="alert alert-warning">
+  No project selected. <a href="{{ url_for('page_create_project') }}" class="alert-link">Create a project</a> first to
+  assign a nanocarrier category.
+</div>
 {% else %}
-  <div class="nw-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <div>
-      <strong>Active Project:</strong> {{ active_project.name }}
-      <span class="ms-2 badge bg-info-subtle text-info-emphasis">Current Category: {{ active_project.nanocarrier_category }}</span>
-    </div>
-    <a href="{{ url_for('page_nanocarrier_design', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
-      Go to Nanocarrier Design <i class="bi bi-arrow-right"></i>
-    </a>
+<div class="nw-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <strong>Active Project:</strong> {{ active_project.name }}
+    <span class="ms-2 badge bg-info-subtle text-info-emphasis">Current Category: {{ active_project.nanocarrier_category
+      }}</span>
   </div>
+  <a href="{{ url_for('page_nanocarrier_design', project_id=active_project.id) }}" class="btn btn-nw-teal btn-sm">
+    Go to Nanocarrier Design <i class="bi bi-arrow-right"></i>
+  </a>
+</div>
 {% endif %}
 
 <div class="row g-3">
@@ -40,12 +42,15 @@
         </ul>
       </div>
       {% if active_project %}
-      <button class="btn {% if active_project.nanocarrier_category == s.category_id %}btn-nw-teal{% else %}btn-nw-primary{% endif %} btn-sm"
-              onclick="selectCategory({{ active_project.id }}, '{{ s.category_id }}', this)">
+      <button
+        class="btn {% if active_project.nanocarrier_category == s.category_id %}btn-nw-teal{% else %}btn-nw-primary{% endif %} btn-sm"
+        data-project-id="{{ active_project.id }}"
+        data-category-id="{{ s.category_id }}"
+        onclick="selectCategory(this.dataset.projectId, this.dataset.categoryId, this)">
         {% if active_project.nanocarrier_category == s.category_id %}
-          <i class="bi bi-check-circle me-1"></i> Active Category — Open Designer
+        <i class="bi bi-check-circle me-1"></i> Active Category — Open Designer
         {% else %}
-          Switch Project to {{ s.display_name }}
+        Switch Project to {{ s.display_name }}
         {% endif %}
       </button>
       {% endif %}
@@ -57,18 +62,18 @@
 
 {% block scripts %}
 <script>
-async function selectCategory(projectId, categoryId, btn) {
-  await NanoWeave.withButtonLoading(btn, "Switching...", async () => {
-    try {
-      await NanoWeave.api(`/api/projects/${projectId}`, {
-        method: "PATCH",
-        body: { nanocarrier_category: categoryId },
-      });
-      window.location.href = `/nanocarrier-design?project_id=${projectId}`;
-    } catch (err) {
-      NanoWeave.notify("selAlert", err.message, "danger");
-    }
-  });
-}
+  async function selectCategory(projectId, categoryId, btn) {
+    await NanoWeave.withButtonLoading(btn, "Switching...", async () => {
+      try {
+        await NanoWeave.api(`/api/projects/${projectId}`, {
+          method: "PATCH",
+          body: { nanocarrier_category: categoryId },
+        });
+        window.location.href = `/nanocarrier-design?project_id=${projectId}`;
+      } catch (err) {
+        NanoWeave.notify("selAlert", err.message, "danger");
+      }
+    });
+  }
 </script>
 {% endblock %}

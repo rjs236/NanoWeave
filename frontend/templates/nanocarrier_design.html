@@ -172,7 +172,7 @@
 {% block scripts %}
 {% if active_project %}
 <script>
-const PROJECT_ID = {{ active_project.id }};
+const PROJECT_ID = Number(document.body.dataset.projectId);
 document.getElementById("candidateList").innerHTML = NanoWeave.skeletonCards(2);
 
 function fillDnaPreset(name, seq) {

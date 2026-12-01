@@ -5,11 +5,12 @@
 {% block content %}
 <div id="prepAlert"></div>
 {% if not active_project %}
-  <div class="alert alert-warning">Create or select a project first.</div>
+<div class="alert alert-warning">Create or select a project first.</div>
 {% else %}
 <div class="nw-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
   <div class="small text-secondary">
-    Pipeline: <strong>RDKit ETKDGv3</strong> 3D conformer embedding → <strong>MMFF94/UFF</strong> optimization → <strong>Open Babel</strong> pH protonation → <strong>Meeko</strong> PDBQT export.
+    Pipeline: <strong>RDKit ETKDGv3</strong> 3D conformer embedding → <strong>MMFF94/UFF</strong> optimization →
+    <strong>Open Babel</strong> pH protonation → <strong>Meeko</strong> PDBQT export.
   </div>
   <div class="d-flex align-items-center gap-2">
     <label class="small mb-0">Target pH:</label>
@@ -40,17 +41,17 @@
 {% block scripts %}
 {% if active_project %}
 <script>
-const PROJECT_ID = {{ active_project.id }};
-document.getElementById("prepDrugList").innerHTML = NanoWeave.skeletonCards(2);
-document.getElementById("prepStructList").innerHTML = NanoWeave.skeletonRows(4);
+  const PROJECT_ID = Number(document.body.dataset.projectId);
+  document.getElementById("prepDrugList").innerHTML = NanoWeave.skeletonCards(2);
+  document.getElementById("prepStructList").innerHTML = NanoWeave.skeletonRows(4);
 
-async function loadPrepState() {
-  const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
-  const drugsEl = document.getElementById("prepDrugList");
-  if (!data.drugs.length) {
-    drugsEl.innerHTML = `<p class="text-muted small">No drugs selected yet. Visit Drug Selection first.</p>`;
-  } else {
-    drugsEl.innerHTML = data.drugs.map(d => `
+  async function loadPrepState() {
+    const data = await NanoWeave.api(`/api/projects/${PROJECT_ID}/overview`);
+    const drugsEl = document.getElementById("prepDrugList");
+    if (!data.drugs.length) {
+      drugsEl.innerHTML = `<p class="text-muted small">No drugs selected yet. Visit Drug Selection first.</p>`;
+    } else {
+      drugsEl.innerHTML = data.drugs.map(d => `
       <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center gap-2 nw-card-hover bg-white">
         <div>
           <div class="fw-semibold">${NanoWeave.escapeHtml(d.name)}</div>
@@ -59,13 +60,13 @@ async function loadPrepState() {
         <button class="btn btn-nw-primary btn-sm" onclick="prepareDrug(${d.id}, this)">Prepare 3D &amp; PDBQT</button>
       </div>
     `).join("");
-  }
+    }
 
-  const structEl = document.getElementById("prepStructList");
-  if (!data.structures.length) {
-    structEl.innerHTML = `<p class="text-muted small">No molecular structure files generated yet.</p>`;
-  } else {
-    structEl.innerHTML = `<div class="table-responsive"><table class="table table-sm small mb-0">
+    const structEl = document.getElementById("prepStructList");
+    if (!data.structures.length) {
+      structEl.innerHTML = `<p class="text-muted small">No molecular structure files generated yet.</p>`;
+    } else {
+      structEl.innerHTML = `<div class="table-responsive"><table class="table table-sm small mb-0">
       <thead><tr><th>Label</th><th>Fmt</th><th>Tool</th><th>Prepared</th></tr></thead>
       <tbody>
         ${data.structures.map(s => `<tr>
@@ -76,23 +77,23 @@ async function loadPrepState() {
         </tr>`).join("")}
       </tbody>
     </table></div>`;
-  }
-}
-
-async function prepareDrug(drugId, btn) {
-  await NanoWeave.withButtonLoading(btn, "Preparing...", async () => {
-    try {
-      const ph = Number(document.getElementById("prepPh").value || 7.4);
-      await NanoWeave.api(`/api/drugs/${drugId}/prepare`, { method: "POST", body: { ph } });
-      NanoWeave.notify("prepAlert", "Drug prepared (3D SDF, PDB, and Meeko PDBQT).", "success");
-      loadPrepState();
-    } catch (err) {
-      NanoWeave.notify("prepAlert", err.message, "danger");
     }
-  });
-}
+  }
 
-loadPrepState();
+  async function prepareDrug(drugId, btn) {
+    await NanoWeave.withButtonLoading(btn, "Preparing...", async () => {
+      try {
+        const ph = Number(document.getElementById("prepPh").value || 7.4);
+        await NanoWeave.api(`/api/drugs/${drugId}/prepare`, { method: "POST", body: { ph } });
+        NanoWeave.notify("prepAlert", "Drug prepared (3D SDF, PDB, and Meeko PDBQT).", "success");
+        loadPrepState();
+      } catch (err) {
+        NanoWeave.notify("prepAlert", err.message, "danger");
+      }
+    });
+  }
+
+  loadPrepState();
 </script>
 {% endif %}
 {% endblock %}

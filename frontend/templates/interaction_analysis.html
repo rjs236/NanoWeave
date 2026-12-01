@@ -74,7 +74,7 @@
 {% block scripts %}
 {% if active_project %}
 <script>
-  const PROJECT_ID = {{ active_project.id }};
+  const PROJECT_ID = Number(document.body.dataset.projectId);
   let pollHandle = null;
 
   const WORKFLOW_STAGES = [

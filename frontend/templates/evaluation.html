@@ -29,7 +29,7 @@
 {% block scripts %}
 {% if active_project %}
 <script>
-const PROJECT_ID = {{ active_project.id }};
+const PROJECT_ID = Number(document.body.dataset.projectId);
 document.getElementById("evalContainer").innerHTML = NanoWeave.skeletonCards(2);
 
 async function loadEvaluations() {

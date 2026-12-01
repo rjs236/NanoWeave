@@ -35,12 +35,30 @@
       <h6 class="fw-bold mb-3">Installed Scientific Stack &amp; Runtime Status</h6>
       <table class="table table-sm small mb-0">
         <tbody>
-          <tr><th>NanoWeave Version</th><td>{{ versions.app_version }}</td></tr>
-          <tr><th>Biopython</th><td>{{ versions.biopython }}</td></tr>
-          <tr><th>RDKit</th><td>{{ versions.rdkit }}</td></tr>
-          <tr><th>OpenMM</th><td>{{ versions.openmm }}</td></tr>
-          <tr><th>Open Babel / Meeko</th><td>{{ versions.openbabel }} / {{ versions.meeko }}</td></tr>
-          <tr><th>Background Task Engine</th><td><code>{{ task_backend }}</code></td></tr>
+          <tr>
+            <th>NanoWeave Version</th>
+            <td>{{ versions.app_version }}</td>
+          </tr>
+          <tr>
+            <th>Biopython</th>
+            <td>{{ versions.biopython }}</td>
+          </tr>
+          <tr>
+            <th>RDKit</th>
+            <td>{{ versions.rdkit }}</td>
+          </tr>
+          <tr>
+            <th>OpenMM</th>
+            <td>{{ versions.openmm }}</td>
+          </tr>
+          <tr>
+            <th>Open Babel / Meeko</th>
+            <td>{{ versions.openbabel }} / {{ versions.meeko }}</td>
+          </tr>
+          <tr>
+            <th>Background Task Engine</th>
+            <td><code>{{ task_backend }}</code></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -51,25 +69,25 @@
         <li class="mb-2">
           <strong>AutoDock Vina / smina:</strong>
           {% if tool_status.autodock_vina.available %}
-            <span class="text-success">Available ({{ tool_status.autodock_vina.executable }})</span>
+          <span class="text-success">Available ({{ tool_status.autodock_vina.executable }})</span>
           {% else %}
-            <span class="text-warning-emphasis">Not installed</span> — {{ tool_status.autodock_vina.setup_hint }}
+          <span class="text-warning-emphasis">Not installed</span> — {{ tool_status.autodock_vina.setup_hint }}
           {% endif %}
         </li>
         <li class="mb-2">
           <strong>SCFBio DNA Dock:</strong>
           {% if tool_status.scfbio_dna_dock.available %}
-            <span class="text-success">Configured ({{ tool_status.scfbio_dna_dock.endpoint }})</span>
+          <span class="text-success">Configured ({{ tool_status.scfbio_dna_dock.endpoint }})</span>
           {% else %}
-            <span class="text-muted">Adapter ready</span> — {{ tool_status.scfbio_dna_dock.setup_hint }}
+          <span class="text-muted">Adapter ready</span> — {{ tool_status.scfbio_dna_dock.setup_hint }}
           {% endif %}
         </li>
         <li>
           <strong>GROMACS:</strong>
           {% if tool_status.gromacs.available %}
-            <span class="text-success">Available ({{ tool_status.gromacs.executable }})</span>
+          <span class="text-success">Available ({{ tool_status.gromacs.executable }})</span>
           {% else %}
-            <span class="text-muted">Not installed</span> — {{ tool_status.gromacs.setup_hint }}
+          <span class="text-muted">Not installed</span> — {{ tool_status.gromacs.setup_hint }}
           {% endif %}
         </li>
       </ul>
@@ -80,25 +98,25 @@
 
 {% block scripts %}
 <script>
-document.getElementById("profileForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById("profSaveBtn");
-  await NanoWeave.withButtonLoading(btn, "Saving...", async () => {
-    try {
-      await NanoWeave.api("/api/settings/profile", {
-        method: "POST",
-        body: {
-          full_name: document.getElementById("profName").value,
-          email: document.getElementById("profEmail").value,
-          institution: document.getElementById("profInst").value,
-          role: document.getElementById("profRole").value,
-        },
-      });
-      NanoWeave.notify("setAlert", "Researcher profile updated.", "success");
-    } catch (err) {
-      NanoWeave.notify("setAlert", err.message, "danger");
-    }
+  document.getElementById("profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("profSaveBtn");
+    await NanoWeave.withButtonLoading(btn, "Saving...", async () => {
+      try {
+        await NanoWeave.api("/api/settings/profile", {
+          method: "POST",
+          body: {
+            full_name: document.getElementById("profName").value,
+            email: document.getElementById("profEmail").value,
+            institution: document.getElementById("profInst").value,
+            role: document.getElementById("profRole").value,
+          },
+        });
+        NanoWeave.notify("setAlert", "Researcher profile updated.", "success");
+      } catch (err) {
+        NanoWeave.notify("setAlert", err.message, "danger");
+      }
+    });
   });
-});
 </script>
 {% endblock %}

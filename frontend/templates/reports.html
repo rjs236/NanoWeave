@@ -33,7 +33,7 @@
 {% block scripts %}
 {% if active_project %}
 <script>
-const PROJECT_ID = {{ active_project.id }};
+const PROJECT_ID = Number(document.body.dataset.projectId);
 document.getElementById("reportList").innerHTML = NanoWeave.skeletonRows(3);
 
 async function loadReports() {
