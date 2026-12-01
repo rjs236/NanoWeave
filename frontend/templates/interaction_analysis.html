@@ -33,8 +33,13 @@
           <label class="form-check-label" for="runOpenmmChk">Run OpenMM Amber14 DNA Relaxation (DNA carriers)</label>
         </div>
         <div class="form-check form-switch mb-3 small">
-          <input class="form-check-input" type="checkbox" id="runVinaChk" checked>
-          <label class="form-check-label" for="runVinaChk">Run AutoDock Vina Docking (DNA carriers)</label>
+          <input class="form-check-input" type="checkbox" id="runVinaChk" {% if not tool_status.autodock_vina.low_memory_restricted %}checked{% endif %}>
+          <label class="form-check-label" for="runVinaChk">
+            Run AutoDock Vina Docking (DNA carriers)
+            {% if tool_status.autodock_vina.low_memory_restricted %}
+              <span class="badge bg-warning-subtle text-warning-emphasis ms-1">Disabled on {{ tool_status.autodock_vina.container_ram_mb }} MB container</span>
+            {% endif %}
+          </label>
         </div>
         <button type="submit" class="btn btn-nw-primary w-100" id="launchBtn">
           <i class="bi bi-play-fill me-1"></i> Execute Automated Workflow

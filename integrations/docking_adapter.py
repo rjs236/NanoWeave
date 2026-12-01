@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -10,16 +11,49 @@ from typing import Any
 from config import Config
 
 
+def get_container_memory_limit_mb() -> int | None:
+    """Return Linux cgroup RAM limit in MB when running inside a memory-capped container."""
+    for cgroup_path in (
+        "/sys/fs/cgroup/memory.max",
+        "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+    ):
+        p = Path(cgroup_path)
+        if p.exists():
+            try:
+                raw = p.read_text(encoding="utf-8").strip()
+                if raw == "max":
+                    continue
+                val = int(raw)
+                # Ignore "unlimited" sentinel values (> 1 TB)
+                if 0 < val < 1024**4:
+                    return int(val / (1024 * 1024))
+            except (OSError, ValueError):
+                continue
+    return None
+
+
+def is_vina_low_memory_restricted() -> bool:
+    """True when running inside a <= 700 MB container unless overridden by env var."""
+    if os.environ.get("NANOWEAVE_ALLOW_LOW_MEM_VINA") == "1":
+        return False
+    mem_mb = get_container_memory_limit_mb()
+    return mem_mb is not None and mem_mb <= 700
+
+
 def get_tool_availability() -> dict[str, Any]:
     """Inspect whether external CLI/API docking and MD engines are configured on this machine."""
     vina_path = Config.VINA_EXECUTABLE
     gmx_path = Config.GMX_EXECUTABLE
     scfbio_url = Config.SCFBIO_DNADOCK_URL
+    mem_mb = get_container_memory_limit_mb()
+    low_mem = is_vina_low_memory_restricted()
 
     return {
         "autodock_vina": {
             "available": bool(vina_path and Path(vina_path).exists()),
             "executable": vina_path,
+            "low_memory_restricted": low_mem,
+            "container_ram_mb": mem_mb,
             "setup_hint": (
                 "Install AutoDock Vina >= 1.2.x (or smina) and ensure 'vina' is on PATH "
                 "or set the NANOWEAVE_VINA_PATH environment variable."
@@ -65,6 +99,21 @@ def run_vina_docking(
             ),
             "setup_instructions": get_tool_availability()["autodock_vina"]["setup_hint"],
             "metrics": {},
+        }
+
+    if is_vina_low_memory_restricted():
+        mem_mb = get_container_memory_limit_mb()
+        return {
+            "executed": False,
+            "compatibility_status": "partial",
+            "value_type": "unavailable",
+            "tool_name": Path(vina_exec).stem,
+            "tool_version": _detect_vina_version(vina_exec),
+            "message": (
+                f"AutoDock Vina execution skipped to prevent an Out-Of-Memory (502) crash on this {mem_mb} MB container. "
+                "Receptor and ligand PDBQT files were prepared cleanly; run locally or upgrade container RAM >= 1 GB to execute Vina."
+            ),
+            "metrics": {"container_ram_mb": mem_mb},
         }
 
     cmd = [

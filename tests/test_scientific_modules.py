@@ -139,3 +139,24 @@ def test_pubchem_retries_on_503_and_caches(monkeypatch) -> None:
     second = client.fetch_compound("doxorubicin")
     assert second["cid"] == 31703
     assert calls["count"] == 3
+
+
+def test_vina_low_memory_guard(monkeypatch, tmp_path) -> None:
+    from integrations import docking_adapter
+
+    fake_vina = tmp_path / "vina"
+    fake_vina.write_text("stub", encoding="utf-8")
+    monkeypatch.setattr("integrations.docking_adapter.Config.VINA_EXECUTABLE", str(fake_vina))
+    monkeypatch.setattr("integrations.docking_adapter.get_container_memory_limit_mb", lambda: 512)
+    monkeypatch.setattr("integrations.docking_adapter._detect_vina_version", lambda _: "1.2.3")
+    monkeypatch.delenv("NANOWEAVE_ALLOW_LOW_MEM_VINA", raising=False)
+
+    res = docking_adapter.run_vina_docking(
+        receptor_pdbqt_path=tmp_path / "rec.pdbqt",
+        ligand_pdbqt_path=tmp_path / "lig.pdbqt",
+        output_pdbqt_path=tmp_path / "out.pdbqt",
+        center=(0.0, 0.0, 0.0),
+    )
+    assert res["executed"] is False
+    assert res["compatibility_status"] == "partial"
+    assert "512 MB" in res["message"]
